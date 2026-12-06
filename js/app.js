@@ -65,8 +65,10 @@ const CATNAME = {blood:'血親',adopt:'法定血親',inlaw:'姻親',spouse:'配�
 /* ======================= STATE ======================= */
 const store = {
   get(k,d){try{const v=localStorage.getItem('civics-'+k);return v?JSON.parse(v):d;}catch(e){return d;}},
-  set(k,v){try{localStorage.setItem('civics-'+k,JSON.stringify(v));}catch(e){}}
+  raw(k,v){try{localStorage.setItem('civics-'+k,JSON.stringify(v));}catch(e){}},
+  set(k,v){store.raw(k,v); store.raw('updated',Date.now()); if(window.cloudSave) cloudSave();}
 };
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let mistakes = store.get('mistakes',{});
 let done = store.get('done',{});
 function miss(tag){mistakes[tag]=(mistakes[tag]||0)+1;store.set('mistakes',mistakes);renderMap();}
@@ -79,6 +81,8 @@ let route = {view:'home',arg:null}; let curSub=null;
 function renderMap(){
   const tot = Object.values(mistakes).reduce((a,b)=>a+b,0);
   let h=`<div class="brand"><a href="#home" style="padding:0;color:inherit">公民學習</a><small>國中社會 1上 第三篇 公民身分及社群</small></div><div class="chtabs">${CH.map(c=>`<a href="#c${c.no}" class="${c===C&&route.view!=='home'?'on':''}" title="${c.title}">L${c.no}</a>`).join('')}</div>`;
+  const wn=Object.keys(wrong).length, dn=CH.reduce((a,c)=>a+c.practice.filter(p=>review[p.id]&&review[p.id].due<=Date.now()).length,0);
+  h+=`<h4>全部課程</h4><a href="#bank" class="mode ${route.view==='bank'?'on':''}"><span>📚 題庫總覽</span></a><a href="#wrong" class="mode ${route.view==='wrong'?'on':''}"><span>📕 錯題本</span>${wn?`<span class="cnt">${wn}</span>`:''}</a><a href="#mix" class="mode ${route.view==='mix'||route.view==='mixdone'?'on':''}"><span>🔀 跨課混合複習</span>${dn?`<span class="cnt">今天 ${dn}</span>`:''}</a><div class="syncpill s-${SYNC.mode}" title="${esc(SYNC.msg)}">${SYNCICON[SYNC.mode]} ${SYNCNAME[SYNC.mode]}</div>`;
   h+=`<h4>課文地圖</h4><a href="#c${C.no}" class="sec ${route.view==='chome'?'on':''}">第 ${C.no} 章　${C.title}</a>`;
   MAP.forEach(s=>{
     const secOn = route.view==='read'&&route.arg===s.id;
@@ -92,6 +96,8 @@ function renderMap(){
   $('#map').innerHTML=h;
 }
 function renderCrumb(){
+  if(mix&&route.view==='practice'){ $('#crumb').innerHTML=`<span>你現在在</span><span>全部課程</span><span class="sep">›</span><b>跨課混合複習</b>`; return; }
+  if(['bank','wrong','mix','mixdone'].includes(route.view)){ $('#crumb').innerHTML=`<span>你現在在</span><span>全部課程</span><span class="sep">›</span><b>${{bank:'題庫總覽',wrong:'錯題本',mix:'跨課混合複習',mixdone:'混合複習結果'}[route.view]}</b>`; return; }
   const parts=route.view==='home'?['全部章節']:[`第 ${C.no} 章 ${C.title}`];
   if(route.view==='read'){ const s=MAP.find(x=>x.id===route.arg); parts.push(s.title); if(curSub) parts.push(s.subs.find(x=>x[0]===curSub)[1]); }
   else if(route.view!=='home'&&route.view!=='chome'){ parts.push({tool:C.toolName,practice:'情境練習',cards:'比較卡',weak:'我的弱點'}[route.view]); }
@@ -114,7 +120,8 @@ function sideChecks(){
 function sideDefault(){
   const hints = {home:'這一章要回答三個問題，左邊地圖會一直告訴你現在在哪裡。',read:'點課文中有底線的<span class="term" style="cursor:default">專有名詞</span>，這裡會出現定義和「容易跟誰搞混」。',
     tool:C&&C.tool==='tree'?'點家族樹裡任何人當「我」，再點另一個人，就會畫出路徑並判斷關係。':'每一列選一個分類。答錯會出現判斷提示，答對會說明原因。',chome:'這一章要回答的問題列在中間，點一題就跳到對應的課文。',practice:'先點題目的紅框字，選項才會出現。文章裡的顏色是幫你標好的線索；同一個概念答對越多次，提示會越少。答錯會出現提示和二選一線索題。',
-    cards:'每張卡片最後有快問快答，答錯會記到「我的弱點」。',weak:'錯越多次的概念排在越上面，點「重練」回到對應的課文或比較卡。'};
+    cards:'每張卡片最後有快問快答，答錯會記到「我的弱點」。',weak:'錯越多次的概念排在越上面，點「重練」回到對應的課文或比較卡。',
+    bank:'每一課的題目數、做過幾題、錯過幾題都在表格裡。顏色越綠代表做得越多。',wrong:'答錯過的題目都會留在這裡，就算之後答對了也不會刪掉，兩年後總複習可以再拿出來練。',mix:'選幾課、選題目來源，app 會把題目打散混在一起出，像會考一樣不知道下一題考哪一課。',mixdone:'錯的題目已經記到錯題本，隔天會出現在「今天要複習」。'};
   $('#side').innerHTML=`<div class="lbl">名詞卡</div><p class="placeholder">${hints[route.view]||''}</p>`+sideChecks();
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-t]'); if(t) showTerm(t.dataset.t);});
@@ -137,7 +144,7 @@ function bindQuiz(root,qz,onRight){
 
 /* ======================= VIEWS ======================= */
 function vPortal(){
-  $('#view').innerHTML=`<h1>公民身分及社群</h1><ul class="lede"><li>選一章開始。每章都有：<b>課文導讀</b>、<b>互動工具</b>、<b>情境練習</b>、<b>比較卡</b></li><li>答錯的概念會統一記到「我的弱點」</li></ul>
+  $('#view').innerHTML=`<h1>公民身分及社群</h1><ul class="lede"><li>選一章開始。每章都有：<b>課文導讀</b>、<b>互動工具</b>、<b>情境練習</b>、<b>比較卡</b></li><li>答錯的概念會統一記到「我的弱點」</li><li>全部課程的題目在 <a href="#bank">📚 題庫總覽</a>，答錯的題目永久收在 <a href="#wrong">📕 錯題本</a>，可以 <a href="#mix">🔀 跨課混合複習</a>（準備會考用）</li></ul>
   <div class="portal">${CH.map(c=>`<a href="#c${c.no}" class="pcard"><span class="pno">第 ${c.no} 章</span><b>${c.title}</b><ul>${c.home.qs.map(q=>`<li>${q[0]}</li>`).join('')}</ul><span class="ptool">互動工具：${c.toolName}</span></a>`).join('')}</div>`;
 }
 function vHome(){
@@ -268,6 +275,8 @@ const DAY=86400000;
 let streak = store.get('streak',{});   // tag -> 連續一次答對次數
 let errs   = store.get('errs',{});     // 錯因 -> 次數
 let review = store.get('review',{});   // 題目 id -> {due, ok, ch}
+let wrong  = store.get('wrong',{});    // 錯題本：題目 id -> {ch, n 錯幾次, first, last, e 最近錯因, pick 最近選錯的選項}
+let mix = null;                        // 混合複習：{list:[[ch,i]], pos, res:[], label}
 const ETYPE = {
   kw:  ['關鍵字誘答','🔑','你最常「被關鍵字帶走」。看到熟悉的字先停一下：誰對誰？在哪裡發生？'],
   dir: ['題目方向看反','↔','你最常「看反題目方向」。先點紅框字，看清楚要選對的還是錯的、增加還是減少。'],
@@ -309,9 +318,11 @@ function vPractice(){
   if(topE&&topE[1]>=2) h+=`<div class="remind"><span class="etag">${ETYPE[topE[0]][1]} ${ETYPE[topE[0]][0]}</span>${ETYPE[topE[0]][2]}</div>`;
   // 今天要複習
   const due=dueList(); const later=PRACTICE.filter(p=>review[p.id]&&review[p.id].due>Date.now()).length;
-  if(due.length) h+=`<div class="review"><b>今天要複習 ${due.length} 題</b>（之前答錯的題目，隔幾天再做一次，連續答對 2 次就移除）：${due.map(p=>`<button data-pi="${PRACTICE.indexOf(p)}">${p.title}</button>`).join('')}</div>`;
+  if(mix){} else if(due.length) h+=`<div class="review"><b>今天要複習 ${due.length} 題</b>（之前答錯的題目，隔幾天再做一次，連續答對 2 次就移除）：${due.map(p=>`<button data-pi="${PRACTICE.indexOf(p)}">${p.title}</button>`).join('')}</div>`;
   else if(later) h+=`<div class="review muted">有 ${later} 題答錯過的題目，過幾天會再出現在這裡。</div>`;
-  h+=`<div class="plist">${PRACTICE.map((p,i)=>`<button data-pi="${i}" class="${i===prac.i?'on':''} ${done[p.id]?'done':''}"><span class="qt">${QTYPE[p.type||'single']}</span>${i+1}. ${p.title}</button>`).join('')}</div>`;
+  if(mix){ const done_=mix.res.filter(x=>x!=null).length, ok_=mix.res.filter(x=>x===1).length;
+    h+=`<div class="mixbar"><b>🔀 ${esc(mix.label)}</b><span>第 ${mix.pos+1} / ${mix.list.length} 題　｜　${prac.solved?`這題考的是 <span class="lno l${C.no}">L${C.no}</span> ${C.title}`:'這題考哪一課？做完才揭曉'}</span><span class="mixdots">${mix.list.map((x,k)=>`<i class="${mix.res[k]===1?'y':mix.res[k]===0?'n':k===mix.pos?'c':''}"></i>`).join('')}</span><span>一次答對 ${ok_} / ${done_}</span><button class="ghost small" id="mixend">結束混合複習</button></div>`; }
+  else h+=`<div class="plist">${PRACTICE.map((p,i)=>`<button data-pi="${i}" class="${i===prac.i?'on':''} ${done[p.id]?'done':''}"><span class="qt">${QTYPE[p.type||'single']}</span>${i+1}. ${p.title}</button>`).join('')}</div>`;
   h+=`<div class="block"><div class="qmeta"><span class="qt">${QTYPE[q.type||'single']}</span>${q.grp?`<span class="grp">${q.grp.t}（第 ${q.grp.n} / ${q.grp.of} 題）</span>`:''}
      <span class="lvl" title="同一個概念連續一次答對 2 次，提示就少一層">提示：${LVLNAME[lvl]}</span>${!prac.solved&&lvlOf(q.tag)>1?`<button class="ghost small" id="help">${prac.help?'已顯示全部提示':'需要提示'}</button>`:''}</div>`;
   if(q.grp&&q.grp.n>1&&!prac.solved) h+=`<div class="cluefb">題組第 ${q.grp.n} 題<b>通常考別的課</b>。先想想：這篇文章還能連到哪一課的概念？</div>`;
@@ -332,7 +343,7 @@ function vPractice(){
       h+=`<div class="fb done">${q.exp}</div><div class="where2">📍 這題在：第 ${C.no} 章 › ${SUBNAME[q.ans]||''}${q.also?`　＋　${q.also}`:''}</div>`;
       if(q.exam) h+=`<div class="exam"><div class="clbl">段考這樣考過</div>${q.exam}</div>`;
       if(card) h+=`<div class="cluefb"><b>判斷口訣</b>：${card.rule} <a href="#cards" data-card="${card.id}">看比較卡「${card.t}」</a></div>`;
-      h+= prac.i<PRACTICE.length-1?`<button class="next" id="nextp">下一題</button>`:`<a class="next" style="display:inline-block;text-decoration:none" href="#weak">看我的弱點</a>`; }
+      h+= mix? `<button class="next" id="nextp">${mix.pos<mix.list.length-1?'下一題（混合）':'看混合複習結果'}</button>` : prac.i<PRACTICE.length-1?`<button class="next" id="nextp">下一題</button>`:`<a class="next" style="display:inline-block;text-decoration:none" href="#weak">看我的弱點</a>`; }
   }
   h+='</div>';
   $('#view').innerHTML=h;
@@ -341,20 +352,22 @@ function vPractice(){
   const hp=$('#help'); if(hp) hp.onclick=()=>{prac.help=true;vPractice();};
   if(prac.dirOk&&!prac.solved) document.querySelectorAll('#popts .opt').forEach(b=>b.onclick=()=>{
     const i=+b.dataset.i; const o=q.opts[i]; prac.picked.add(i);
-    if(o.ok){ prac.solved=true; prac.fb=''; markDone(q.id);
+    if(o.ok){ prac.solved=true; prac.fb=''; markDone(q.id); if(mix&&mix.res[mix.pos]==null) mix.res[mix.pos]=prac.missed?0:1;
       if(!prac.missed){ if(!prac.help){streak[q.tag]=(streak[q.tag]||0)+1; store.set('streak',streak);}
         const r=review[q.id]; if(r){ r.ok++; if(r.ok>=2) delete review[q.id]; else r.due=Date.now()+3*DAY; store.set('review',review);} }
     } else {
-      prac.fb=o.h||'再想想看。'; prac.et=o.e||null;
+      prac.fb=o.h||'再想想看。'; prac.et=o.e||null; if(mix&&mix.res[mix.pos]==null) mix.res[mix.pos]=0;
       if(!prac.missed){ prac.missed=true; miss(q.tag); if(o.e){errs[o.e]=(errs[o.e]||0)+1; store.set('errs',errs);}
         streak[q.tag]=0; store.set('streak',streak); review[q.id]={due:Date.now()+DAY,ok:0,ch:C.no}; store.set('review',review);
+        const w=wrong[q.id]||{ch:C.no,n:0,first:Date.now()}; w.n++; w.last=Date.now(); w.e=o.e||null; w.pick=i; wrong[q.id]=w; store.set('wrong',wrong);
         if(q.clue) prac.clue='ask'; }
     }
     vPractice();
   });
   if(prac.clue==='ask') document.querySelectorAll('[data-ci]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ci, c=q.clue; prac.clue='done'; prac.clueP=i;
     prac.clueFb=(i===c.a?'✔ 對！':'✘ 正確的是「'+c.o[c.a]+'」。')+c.why+'　現在回去再選一次答案。'; vPractice();});
-  const np=$('#nextp'); if(np) np.onclick=()=>{prac=newPrac(prac.i+1);vPractice();$('#main').scrollTop=0;};
+  const np=$('#nextp'); if(np) np.onclick=()=>{ if(mix){ mix.pos++; if(mix.pos<mix.list.length) mixGo(); else {location.hash='#mixdone'; } return; } prac=newPrac(prac.i+1);vPractice();$('#main').scrollTop=0;};
+  const me=$('#mixend'); if(me) me.onclick=()=>{ location.hash='#mixdone'; };
   const cl=document.querySelector('[data-card]'); if(cl) cl.onclick=()=>{pendingCard=cl.dataset.card;};
 }
 
@@ -375,19 +388,189 @@ function vCards(){
 /* ---------- weak view ---------- */
 function vWeak(){
   const rows=Object.entries(mistakes).sort((a,b)=>b[1]-a[1]); const max=rows.length?rows[0][1]:1;
-  const er=Object.keys(ETYPE).map(k=>[k,errs[k]||0]).sort((a,b)=>b[1]-a[1]); const emax=Math.max(1,...er.map(x=>x[1]));
+  const er=Object.keys(ETYPE).map(k=>[k,+errs[k]||0]).sort((a,b)=>b[1]-a[1]); const emax=Math.max(1,...er.map(x=>x[1]));
   const rv=[]; CH.forEach(c=>c.practice.forEach((p,i)=>{if(review[p.id]) rv.push([c,p,i,review[p.id]]);}));
   const any=rows.length||er.some(x=>x[1])||rv.length;
-  $('#view').innerHTML=`<h1>我的弱點</h1><p class="lede">情境練習、定位小測、家族樹挑戰、快問快答第一次答錯，都會記在這裡。紀錄只存在這台電腦的瀏覽器。</p>
+  $('#view').innerHTML=`<h1>我的弱點</h1><p class="lede">情境練習、定位小測、家族樹挑戰、快問快答第一次答錯，都會記在這裡。${syncLine()}　情境練習的每一題錯題另外收在<a href="#wrong">錯題本</a>。</p>
    ${er.some(x=>x[1])?`<div class="block"><h2>我最常犯哪一種錯</h2><p class="muted small">情境練習選錯時，依「為什麼會選錯」分類。</p><div class="bars">${er.map(([k,n])=>`<div class="bar ebar"><span>${ETYPE[k][1]} ${ETYPE[k][0]}</span><div class="track"><div class="fill" style="width:${n/emax*100}%"></div></div><span class="n">${n}</span></div>`).join('')}</div>${er[0][1]?`<div class="remind" style="margin:14px 0 0">${ETYPE[er[0][0]][2]}</div>`:''}</div>`:''}
    ${rv.length?`<div class="block"><h2>錯題複習排程</h2><p class="muted small">答錯的題目隔 1 天再出現；之後答對一次，隔 3 天再出現；連續答對 2 次就移除。</p><ul class="pts">${rv.map(([c,p,i,r])=>`<li>L${c.no}｜${p.title}　<span class="muted">${r.due<=Date.now()?'<b>今天要複習</b>':'下次：'+new Date(r.due).toLocaleDateString('zh-TW')}</span>　<a href="#practice" data-rch="${c.no}" data-ri="${i}">去做</a></li>`).join('')}</ul></div>`:''}
-   <div class="block"><h2>錯在哪些概念</h2>${rows.length?`<div class="bars">${rows.map(([t,n])=>{const info=TAGINFO[t]||[t,'s31-1','c-inlaw'];
+   <div class="block"><h2>錯在哪些概念</h2>${rows.length?`<div class="bars">${rows.map(([t,n])=>{const info=TAGINFO[t]||[esc(t),'s31-1','c-inlaw'];
      return `<div class="bar"><span>${info[0]}</span><div class="track"><div class="fill" style="width:${n/max*100}%"></div></div><span class="n">${n}</span><span class="go"><a href="#read-${info[1]}">重讀課文</a>　<a href="#cards" data-card="${info[2]}">比較卡</a></span></div>`;}).join('')}</div>`
      :`<p class="empty">還沒有錯題紀錄。先去<a href="#tree">家族樹挑戰題</a>或<a href="#practice">情境練習</a>試試看。</p>`}
      ${any?'<p style="margin-top:16px"><button class="ghost" id="reset">清除紀錄</button></p>':''}</div>`;
   document.querySelectorAll('[data-card]').forEach(a=>a.onclick=()=>{pendingCard=a.dataset.card;});
   document.querySelectorAll('[data-rch]').forEach(a=>a.onclick=e=>{e.preventDefault(); setCh(+a.dataset.rch); prac=newPrac(+a.dataset.ri); if(location.hash==='#practice') go(); else location.hash='#practice';});
-  const r=$('#reset'); if(r) r.onclick=()=>{ if(r.dataset.sure){mistakes={};errs={};streak={};review={};['mistakes','errs','streak','review'].forEach(k=>store.set(k,{}));renderMap();vWeak();} else {r.dataset.sure=1;r.textContent='再按一次確認清除';} };
+  const r=$('#reset'); if(r) r.onclick=()=>{ if(r.dataset.sure){mistakes={};errs={};streak={};review={};['mistakes','errs','streak','review'].forEach(k=>store.set(k,{}));/* 錯題本(wrong)保留，留給會考總複習 */renderMap();vWeak();} else {r.dataset.sure=1;r.textContent='再按一次確認清除';} };
+}
+
+/* ======================= 雲端儲存（claude.ai 帳號）＋ 本機備份 ======================= */
+const SAVEKEYS=['mistakes','done','streak','errs','review','wrong'];
+const SYNC={mode:'local',msg:'',at:0,ref:null,writing:false,again:false,timer:null};
+const SYNCICON={local:'💾',wait:'⏳',cloud:'☁️',readonly:'🔒',err:'⚠️'};
+const SYNCNAME={local:'只存在這台電腦',wait:'連線雲端中…',cloud:'已存到雲端',readonly:'雲端不能寫入',err:'雲端暫時連不上'};
+function syncLine(){ return {cloud:'☁️ 紀錄已存在你的 claude.ai 帳號，換電腦登入同一個帳號也看得到。',readonly:'🔒 登入了但沒有寫入權限，紀錄只存在這台電腦，請家長在分享選單把你設為「參與者」。',wait:'⏳ 正在連線雲端…',err:'⚠️ 雲端暫時連不上，先存在這台電腦，等一下會再試。',local:'💾 紀錄只存在這台電腦的瀏覽器（沒有登入 claude.ai）。記得定期到題庫總覽「下載備份」。'}[SYNC.mode]; }
+function setSync(m,msg){ SYNC.mode=m; SYNC.msg=msg||''; if(m==='cloud') SYNC.at=Date.now(); const el=document.querySelector('.syncpill'); if(el){el.className='syncpill s-'+m; el.textContent=SYNCICON[m]+' '+SYNCNAME[m]; el.title=SYNC.msg;} const st=document.getElementById('syncbox'); if(st) st.innerHTML=syncBox(); }
+function curState(){ return {v:1,updated:store.get('updated',0),mistakes,done,streak,errs,review,wrong}; }
+const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
+function mergeState(a,b){ // a、b 兩份紀錄合併：較新的為主，次數取大、做過取聯集、錯題本不遺失
+  const [N,O]=(+b.updated||0)>(+a.updated||0)?[b,a]:[a,b]; const o={};
+  SAVEKEYS.forEach(k=>o[k]=Object.assign({},isObj(N[k])?N[k]:{}));
+  const O_=k=>isObj(O[k])?O[k]:{};
+  ['mistakes','errs'].forEach(k=>Object.entries(O_(k)).forEach(([t,n])=>{ if(typeof n==='number'&&!(o[k][t]>=n)) o[k][t]=n; }));
+  Object.keys(O_('done')).forEach(id=>o.done[id]=1);
+  Object.entries(O_('wrong')).forEach(([id,w])=>{ const x=o.wrong[id]; if(!x||(+w.n||0)>(+x.n||0)) o.wrong[id]=w; });
+  Object.entries(O_('review')).forEach(([id,r])=>{ if(!o.review[id]&&!(isObj(N.wrong)&&N.wrong[id])) o.review[id]=r; });
+  Object.entries(O_('streak')).forEach(([t,n])=>{ if(!(t in o.streak)) o.streak[t]=n; });
+  o.updated=Math.max(+a.updated||0,+b.updated||0); o.v=1; return o;
+}
+function applyState(o){ mistakes=o.mistakes; done=o.done; streak=o.streak; errs=o.errs; review=o.review; wrong=o.wrong;
+  SAVEKEYS.forEach(k=>store.raw(k,o[k])); store.raw('updated',o.updated||Date.now()); }
+const same=(a,b)=>SAVEKEYS.every(k=>JSON.stringify(a[k]||{})===JSON.stringify(b[k]||{}));
+function rerender(){ if(route.view==='practice'){renderMap();} else go(); }
+window.cloudSave=function(){ if(!SYNC.ref) return; clearTimeout(SYNC.timer); SYNC.timer=setTimeout(cloudFlush,1500); };
+async function cloudFlush(){
+  if(!SYNC.ref) return; if(SYNC.writing){SYNC.again=true;return;}
+  SYNC.writing=true; clearTimeout(SYNC.timer);
+  try{ await SYNC.ref.set(curState()); setSync('cloud'); }
+  catch(e){ const c=e&&e.code;
+    if(c==='invalid_argument'){ SYNC.ref=null; setSync('readonly','沒有寫入權限'); }
+    else if(c==='quota_exceeded'){ setSync('err','雲端空間滿了：'+(e.message||'')); }
+    else if(c==='revoked'||c==='not_granted'||c==='capability_disabled'||c==='capability_removed'){ SYNC.ref=null; setSync('local'); }
+    else { setSync('err',(e&&e.message)||''); setTimeout(()=>{ if(SYNC.ref) cloudFlush(); },4000+Math.random()*3000); }
+  }
+  SYNC.writing=false; if(SYNC.again){SYNC.again=false; cloudFlush();}
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&SYNC.ref&&SYNC.timer){ cloudFlush(); } });
+async function cloudInit(){
+  let tries=0; while(!(window.claude&&window.claude.use)&&tries<6){ await new Promise(r=>setTimeout(r,500)); tries++; }
+  if(!(window.claude&&window.claude.use)){ setSync('local'); return; }
+  setSync('wait');
+  let db,user; try{ [db,user]=await Promise.all([claude.use('db'),claude.use('user')]); }catch(e){}
+  if(!db||!user){ setSync('local'); return; }
+  let uid=null; try{ uid=await user.id(); }catch(e){}
+  if(!uid){ setSync('local'); return; }
+  let canW=null; try{ canW=await user.can('data.write'); }catch(e){}
+  const ref=db.doc('records/'+uid);
+  const slow=setTimeout(()=>{ if(SYNC.mode==='wait') setSync('err','雲端回應太慢'); },10000);
+  let snap; try{ snap=await ref.get(); }catch(e){ clearTimeout(slow); setSync('err',(e&&e.message)||''); return; }
+  clearTimeout(slow);
+  const local=curState(), cloud=snap.exists?snap.data():null;
+  const merged= cloud? mergeState(local,cloud) : local;
+  if(cloud && !same(merged,local)){ applyState(merged); rerender(); }
+  if(canW===false){ setSync('readonly','分享權限是「檢視者」'); return; }
+  SYNC.ref=ref;
+  const hasLocal=SAVEKEYS.some(k=>Object.keys(local[k]||{}).length);
+  if((!cloud&&hasLocal)||(cloud&&!same(merged,cloud))) await cloudFlush(); else setSync('cloud');
+}
+cloudInit();
+
+/* ---------- 備份檔 ---------- */
+async function downloadBackup(){
+  const d=new Date(), name=`公民錯題備份-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+  const data=JSON.stringify(curState(),null,1); const msg=$('#bkmsg');
+  try{ const dl=window.claude&&window.claude.use? await claude.use('downloads'):null;
+    if(dl){ await dl.save({filename:name,data}); if(msg) msg.textContent='✔ 已下載 '+name; return; }
+  }catch(e){ if(msg) msg.textContent=e&&e.code==='declined'?'已取消下載。':'下載失敗：'+((e&&e.message)||''); return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  if(msg) msg.textContent='✔ 已下載 '+name;
+}
+function importBackup(file){
+  const msg=$('#bkmsg'); const fr=new FileReader();
+  fr.onload=()=>{ try{ const o=JSON.parse(fr.result); if(!isObj(o)||!SAVEKEYS.some(k=>isObj(o[k]))) throw 0;
+      const m=mergeState(curState(),o); applyState(m); window.cloudSave(); go(); const mm=$('#bkmsg'); if(mm) mm.textContent=`✔ 已合併備份：錯題本 ${Object.keys(wrong).length} 題`; }
+    catch(e){ if(msg) msg.textContent='✘ 這不是公民錯題備份檔。'; } };
+  fr.readAsText(file);
+}
+function syncBox(){ return `<div class="sync s-${SYNC.mode}"><span class="big">${SYNCICON[SYNC.mode]}</span><div><b>${SYNCNAME[SYNC.mode]}</b><br><span class="small">${syncLine()}</span>${SYNC.mode==='cloud'&&SYNC.at?`<br><span class="small muted">最後儲存：${new Date(SYNC.at).toLocaleString('zh-TW')}</span>`:''}</div></div>`; }
+
+/* ---------- 題庫總覽 ---------- */
+function chStats(c){ const now=Date.now(); const ps=c.practice;
+  return {n:ps.length, done:ps.filter(p=>done[p.id]).length, wrong:ps.filter(p=>wrong[p.id]).length,
+    due:ps.filter(p=>review[p.id]&&review[p.id].due<=now).length, rev:ps.filter(p=>review[p.id]).length,
+    mast:ps.filter(p=>wrong[p.id]&&!review[p.id]).length,
+    quiz:Object.values(c.read).reduce((a,r)=>a+r.blocks.length,0), quick:c.cards.reduce((a,k)=>a+k.quick.length,0),
+    sort:(c.sorters||[]).reduce((a,so)=>a+so.items.length,0)}; }
+function heat(x,n){ const r=n?x/n:0; return `<div class="minibar"><i style="width:${r*100}%"></i></div><span class="mono">${x}/${n}</span>`; }
+function vBank(){
+  const rows=CH.map(c=>[c,chStats(c)]); const T={n:0,done:0,wrong:0,due:0,mast:0,quiz:0,quick:0,sort:0};
+  rows.forEach(([c,s])=>Object.keys(T).forEach(k=>T[k]+=s[k]));
+  $('#view').innerHTML=`<h1>📚 題庫總覽</h1><ul class="lede"><li>所有題目<b>按課存在網頁裡</b>，以後新增的課也會自動出現在這張表</li><li><b>錯題本</b>永久保留答錯過的題目，準備會考時可以<b>跨課混合複習</b></li></ul>
+  <div id="syncbox">${syncBox()}</div>
+  <div class="block"><h2>每一課的題目</h2>
+  <table class="bank"><thead><tr><th>課</th><th>課名</th><th>情境題<br><span class="small muted">做過</span></th><th>錯過</th><th>今天<br>要複習</th><th>已熟練</th><th class="small">其他練習<br>小測／快問／分類</th><th></th></tr></thead><tbody>
+  ${rows.map(([c,s])=>`<tr><td><span class="lno l${c.no}">L${c.no}</span></td><td><a href="#c${c.no}">${c.title}</a></td><td>${heat(s.done,s.n)}</td>
+   <td class="mono ${s.wrong?'bad':''}">${s.wrong||'–'}</td><td class="mono ${s.due?'due':''}">${s.due||'–'}</td><td class="mono ok">${s.mast||'–'}</td>
+   <td class="mono small muted">${s.quiz}／${s.quick}／${s.sort}</td>
+   <td class="acts"><button class="ghost small" data-pch="${c.no}">練這課</button>${s.wrong?`<button class="ghost small" data-wch="${c.no}">這課錯題</button>`:''}</td></tr>`).join('')}
+  <tr class="tot"><td></td><td>合計</td><td>${heat(T.done,T.n)}</td><td class="mono">${T.wrong}</td><td class="mono">${T.due}</td><td class="mono">${T.mast}</td><td class="mono small muted">${T.quiz}／${T.quick}／${T.sort}</td><td></td></tr></tbody></table>
+  <p class="small muted">情境題＝段考題型，錯了會進錯題本。「已熟練」＝錯過、之後複習連續答對 2 次。</p></div>
+  <div class="block"><h2>備份</h2><p class="small">雲端之外再多一份保險：下載一個備份檔存起來（例如存到 Google 雲端硬碟）。換電腦或紀錄不見時，按「匯入備份」就會合併回來，不會覆蓋掉新的紀錄。</p>
+   <p><button class="ghost" id="bkdl">⬇ 下載備份</button>　<label class="ghost filebtn">⬆ 匯入備份<input type="file" id="bkin" accept=".json,application/json" hidden></label>　<span id="bkmsg" class="small"></span></p></div>`;
+  document.querySelectorAll('[data-pch]').forEach(b=>b.onclick=()=>{ mix=null; setCh(+b.dataset.pch); prac=newPrac(0); location.hash='#practice'; });
+  document.querySelectorAll('[data-wch]').forEach(b=>b.onclick=()=>{ wrongFilter.ch=+b.dataset.wch; location.hash='#wrong'; });
+  $('#bkdl').onclick=downloadBackup; $('#bkin').onchange=e=>{ const f=e.target.files[0]; if(f) importBackup(f); };
+}
+
+/* ---------- 錯題本 ---------- */
+let wrongFilter={ch:0,st:'all'};
+function wrongRows(){ const out=[]; CH.forEach(c=>c.practice.forEach((p,i)=>{ const w=wrong[p.id]; if(w) out.push({c,p,i,w,st:review[p.id]?'rev':'ok'}); })); return out; }
+function vWrong(){
+  const all=wrongRows(); const f=wrongFilter;
+  const rows=all.filter(r=>(!f.ch||r.c.no===f.ch)&&(f.st==='all'||r.st===f.st)).sort((a,b)=>(+b.w.n||0)-(+a.w.n||0)||(+b.w.last||0)-(+a.w.last||0));
+  const chips=[[0,'全部課']].concat(CH.map(c=>[c.no,'L'+c.no])).map(([n,t])=>{const k=n?all.filter(r=>r.c.no===n).length:all.length; return `<button class="chip ${f.ch===n?'on':''}" data-fch="${n}" ${k?'':'disabled'}>${t} <span>${k}</span></button>`;}).join('');
+  const sts=[['all','全部'],['rev','🔁 複習中'],['ok','✅ 已熟練']].map(([k,t])=>`<button class="chip ${f.st===k?'on':''}" data-fst="${k}">${t}</button>`).join('');
+  const L='ABCD';
+  $('#view').innerHTML=`<h1>📕 錯題本</h1><ul class="lede"><li>情境練習<b>第一次選錯</b>的題目都收在這裡，<b>永久保留</b>（清除弱點紀錄也不會刪）</li><li>${syncLine()}</li></ul>
+  ${all.length?`<div class="block"><div class="chips">${chips}</div><div class="chips">${sts}</div>
+  ${rows.length?`<table class="bank wb"><thead><tr><th>課</th><th>題目</th><th>錯幾次</th><th>錯因</th><th>上次選錯</th><th>最近錯在</th><th>狀態</th><th></th></tr></thead><tbody>
+  ${rows.map(r=>{const e=ETYPE[r.w.e]; const op=r.p.opts[r.w.pick]; return `<tr><td><span class="lno l${r.c.no}">L${r.c.no}</span></td><td>${r.p.title}<br><span class="small muted">${QTYPE[r.p.type||'single']}・${SUBNAME[r.p.ans]||''}</span></td>
+    <td class="mono bad">${'●'.repeat(Math.min(+r.w.n||1,5))}${(+r.w.n||1)>5?'+':''}</td><td>${e?`<span class="etag">${e[1]} ${e[0]}</span>`:'<span class="muted small">–</span>'}</td>
+    <td class="small">${op?`<b>${L[r.w.pick]}</b> ${op.t}`:'–'}</td><td class="small mono">${r.w.last?new Date(+r.w.last).toLocaleDateString('zh-TW'):'–'}</td>
+    <td>${r.st==='rev'?`<span class="pill rev">🔁 ${review[r.p.id].due<=Date.now()?'今天複習':'複習中'}</span>`:'<span class="pill okp">✅ 已熟練</span>'}</td>
+    <td><button class="ghost small" data-wgo="${r.c.no}-${r.i}">再做一次</button></td></tr>`;}).join('')}</tbody></table>`:'<p class="empty">這個篩選沒有題目。</p>'}
+  <p><button class="next" id="wmix" ${rows.length?'':'disabled'}>🔀 把這 ${rows.length} 題打散重練</button></p></div>`
+  :`<div class="block"><p class="empty">還沒有錯題。去任何一課的<a href="#practice">情境練習</a>做題，答錯的題目會自動收進來。</p></div>`}`;
+  document.querySelectorAll('[data-fch]').forEach(b=>b.onclick=()=>{f.ch=+b.dataset.fch;vWrong();});
+  document.querySelectorAll('[data-fst]').forEach(b=>b.onclick=()=>{f.st=b.dataset.fst;vWrong();});
+  document.querySelectorAll('[data-wgo]').forEach(b=>b.onclick=()=>{const [c,i]=b.dataset.wgo.split('-').map(Number); startMix([[c,i]],'錯題本：再做一次');});
+  const wm=$('#wmix'); if(wm) wm.onclick=()=>startMix(shuffle(rows.map(r=>[r.c.no,r.i])),'錯題本混合重練（'+rows.length+' 題）');
+}
+
+/* ---------- 跨課混合複習 ---------- */
+let mixCfg={chs:null,src:'all',n:10};
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function mixPool(){ const now=Date.now(); const out=[]; CH.forEach(c=>{ if(!mixCfg.chs.includes(c.no)) return; c.practice.forEach((p,i)=>{
+  const ok= mixCfg.src==='all' || (mixCfg.src==='wrong'&&wrong[p.id]) || (mixCfg.src==='due'&&review[p.id]&&review[p.id].due<=now) || (mixCfg.src==='new'&&!done[p.id]);
+  if(ok) out.push([c.no,i]); }); }); return out; }
+function vMix(){
+  if(!mixCfg.chs) mixCfg.chs=CH.map(c=>c.no);
+  const pool=mixPool(); const n=mixCfg.n==='all'?pool.length:Math.min(mixCfg.n,pool.length);
+  const srcs=[['all','全部題目','📚'],['new','還沒做過的','🆕'],['wrong','錯過的題目','📕'],['due','今天該複習的','🔁']];
+  const cnt=k=>{const s=mixCfg.src; mixCfg.src=k; const x=mixPool().length; mixCfg.src=s; return x;};
+  $('#view').innerHTML=`<h1>🔀 跨課混合複習</h1><ul class="lede"><li>會考不會告訴你這題考哪一課：題目<b>打散</b>出，做完才顯示是哪一課</li><li>選錯的題目會自動收進錯題本，隔天再出現</li></ul>
+  <div class="block mixcfg"><h2>① 選範圍</h2><div class="chips">${CH.map(c=>`<button class="chip ${mixCfg.chs.includes(c.no)?'on':''}" data-mch="${c.no}"><span class="lno l${c.no}">L${c.no}</span> ${c.title}</button>`).join('')}</div>
+   <p class="small"><button class="ghost small" id="mall">全選</button> <button class="ghost small" id="mnone">全不選</button></p>
+   <h2>② 選題目來源</h2><div class="chips">${srcs.map(([k,t,ic])=>`<button class="chip ${mixCfg.src===k?'on':''}" data-msrc="${k}">${ic} ${t} <span>${cnt(k)}</span></button>`).join('')}</div>
+   <h2>③ 選題數</h2><div class="chips">${[5,10,20,'all'].map(k=>`<button class="chip ${mixCfg.n===k?'on':''}" data-mn="${k}">${k==='all'?'全部':k+' 題'}</button>`).join('')}</div>
+   <p><button class="next" id="mgo" ${n?'':'disabled'}>開始：${n} 題</button>${n?'':'　<span class="muted">這個範圍沒有符合的題目</span>'}</p></div>`;
+  document.querySelectorAll('[data-mch]').forEach(b=>b.onclick=()=>{const k=+b.dataset.mch; mixCfg.chs=mixCfg.chs.includes(k)?mixCfg.chs.filter(x=>x!==k):mixCfg.chs.concat(k); vMix();});
+  $('#mall').onclick=()=>{mixCfg.chs=CH.map(c=>c.no);vMix();}; $('#mnone').onclick=()=>{mixCfg.chs=[];vMix();};
+  document.querySelectorAll('[data-msrc]').forEach(b=>b.onclick=()=>{mixCfg.src=b.dataset.msrc;vMix();});
+  document.querySelectorAll('[data-mn]').forEach(b=>b.onclick=()=>{mixCfg.n=b.dataset.mn==='all'?'all':+b.dataset.mn;vMix();});
+  $('#mgo').onclick=()=>{ const list=shuffle(pool).slice(0,n); const src=srcs.find(x=>x[0]===mixCfg.src)[1];
+    startMix(list,`混合複習：${mixCfg.chs.length===CH.length?'全部課':'L'+mixCfg.chs.slice().sort().join('、L')}・${src}`); };
+}
+function startMix(list,label){ mix={list,pos:0,res:[],label}; mixGo(); }
+function mixGo(){ const [c,i]=mix.list[mix.pos]; setCh(c); prac=newPrac(i); if(location.hash==='#practice') go(); else location.hash='#practice'; }
+function vMixDone(){
+  if(!mix){ location.hash='#mix'; return; }
+  const m=mix; const ok=m.res.filter(x=>x===1).length, bad=m.res.filter(x=>x===0).length, skip=m.list.length-ok-bad;
+  const byCh={}; m.list.forEach(([c],k)=>{const b=byCh[c]=byCh[c]||{ok:0,bad:0,skip:0}; m.res[k]===1?b.ok++:m.res[k]===0?b.bad++:b.skip++;});
+  $('#view').innerHTML=`<h1>混合複習結果</h1><p class="lede">${esc(m.label)}</p>
+  <div class="block"><div class="score3"><div class="okc"><b>${ok}</b>一次答對</div><div class="badc"><b>${bad}</b>答錯（已進錯題本）</div><div><b>${skip}</b>沒做</div></div>
+  <table class="bank"><thead><tr><th>課</th><th>一次答對</th><th>答錯</th><th>沒做</th></tr></thead><tbody>${Object.entries(byCh).sort((a,b)=>a[0]-b[0]).map(([c,b])=>`<tr><td><span class="lno l${c}">L${c}</span> ${CH.find(x=>x.no===+c).title}</td><td class="mono ok">${b.ok||'–'}</td><td class="mono bad">${b.bad||'–'}</td><td class="mono muted">${b.skip||'–'}</td></tr>`).join('')}</tbody></table>
+  <p><a class="next" style="display:inline-block;text-decoration:none" href="#mix">再來一輪</a>　<a href="#wrong">看錯題本</a></p></div>`;
+  mix=null; renderMap();
 }
 
 /* ======================= ROUTER ======================= */
@@ -396,6 +579,7 @@ function go(){
   let m; curSub=null; if(window._io) window._io.disconnect();
   if((m=h.match(/^read-(s(\d)\d)(?:-(\d))?$/))){ setCh(+m[2]); route={view:'read',arg:m[1]}; vRead(m[1]); if(m[3]){curSub=m[1]+'-'+m[3]; const el=document.getElementById(curSub); if(el) el.scrollIntoView();} else $('#main').scrollTop=0; }
   else if((m=h.match(/^c(\d)$/))){ setCh(+m[1]); route={view:'chome'}; vHome(); $('#main').scrollTop=0; }
+  else if(['bank','wrong','mix','mixdone'].includes(h)){ if(!C) setCh(CH[0].no); route={view:h,arg:null}; $('#main').scrollTop=0; ({bank:vBank,wrong:vWrong,mix:vMix,mixdone:vMixDone})[h](); }
   else if(['tool','tree','practice','cards','weak'].includes(h)){
     if(h==='tree') setCh(3); if(!C) setCh(CH[0].no);
     if(h==='cards'&&pendingCard){const c=CH.find(c=>c.cards.some(x=>x.id===pendingCard)); if(c) setCh(c.no);}
