@@ -18,3 +18,10 @@
 2. 在 `index.html` 加一行 `<script src="data/l0N.js"></script>`
 
 互動工具 `tool` 可用 `'sort'`（分類題，搭配 `sorters`）或 `'tree'`（第 3 章親屬家族樹）。
+
+## 題庫、錯題本與儲存
+- **📚 題庫總覽**（`#bank`）：每一課的情境題、做過、錯過、今天要複習、已熟練，一張表看完；可下載／匯入備份檔。
+- **📕 錯題本**（`#wrong`）：情境練習第一次選錯的題目永久保留（錯幾次、錯因、上次選錯的選項、複習狀態），可依課篩選、打散重練。
+- **🔀 跨課混合複習**（`#mix`）：選課、選來源（全部／沒做過／錯過／今天該複習）、選題數，題目打散出，做完才揭曉是哪一課。
+- **儲存**：在 Claude artifact 裡，紀錄存在 db 的 `records/<使用者 id>`（需登入 claude.ai 且分享權限為「參與者 Contributor」以上；擁有者可讀全部紀錄）。沒有登入時存在瀏覽器 localStorage。兩邊會自動合併。
+- artifact 需要宣告的 capabilities：`{db:{rules:[{path:"records",read:"owner",write:"owner"},{path:"records/{self}",read:"interact",write:"interact"}]},user:{},downloads:true}`
