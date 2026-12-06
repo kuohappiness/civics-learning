@@ -82,7 +82,6 @@ function renderMap(){
   const tot = Object.values(mistakes).reduce((a,b)=>a+b,0);
   let h=`<div class="brand"><a href="#home" style="padding:0;color:inherit">公民學習</a><small>國中社會 1上 第三篇 公民身分及社群</small></div><div class="chtabs">${CH.map(c=>`<a href="#c${c.no}" class="${c===C&&route.view!=='home'?'on':''}" title="${c.title}">L${c.no}</a>`).join('')}</div>`;
   const wn=Object.keys(wrong).length, dn=CH.reduce((a,c)=>a+c.practice.filter(p=>review[p.id]&&review[p.id].due<=Date.now()).length,0);
-  h+=`<h4>全部課程</h4><a href="#bank" class="mode ${route.view==='bank'?'on':''}"><span>📚 題庫總覽</span></a><a href="#wrong" class="mode ${route.view==='wrong'?'on':''}"><span>📕 錯題本</span>${wn?`<span class="cnt">${wn}</span>`:''}</a><a href="#mix" class="mode ${route.view==='mix'||route.view==='mixdone'?'on':''}"><span>🔀 跨課混合複習</span>${dn?`<span class="cnt">今天 ${dn}</span>`:''}</a><div class="syncpill s-${SYNC.mode}" title="${esc(SYNC.msg)}">${SYNCICON[SYNC.mode]} ${SYNCNAME[SYNC.mode]}</div>`;
   h+=`<h4>課文地圖</h4><a href="#c${C.no}" class="sec ${route.view==='chome'?'on':''}">第 ${C.no} 章　${C.title}</a>`;
   MAP.forEach(s=>{
     const secOn = route.view==='read'&&route.arg===s.id;
@@ -93,11 +92,12 @@ function renderMap(){
   [['tool',C.toolName],['practice','情境練習'],['cards','比較卡'],['weak','我的弱點']].forEach(([v,t])=>{
     h+=`<a href="#${v}" class="mode ${route.view===v?'on':''}"><span>${t}</span>${v==='weak'&&tot?`<span class="cnt">${tot}</span>`:''}</a>`;
   });
+  h+=`<h4>考前總複習</h4><a href="#bank" class="mode ${route.view==='bank'?'on':''}"><span>📚 題庫總覽</span></a><a href="#wrong" class="mode ${route.view==='wrong'?'on':''}"><span>📕 錯題本</span>${wn?`<span class="cnt">${wn}</span>`:''}</a><a href="#mix" class="mode ${route.view==='mix'||route.view==='mixdone'?'on':''}"><span>🔀 跨課混合複習</span>${dn?`<span class="cnt">今天 ${dn}</span>`:''}</a><div class="syncpill s-${SYNC.mode}" title="${esc(SYNC.msg)}">${SYNCICON[SYNC.mode]} ${SYNCNAME[SYNC.mode]}</div>`;
   $('#map').innerHTML=h;
 }
 function renderCrumb(){
-  if(mix&&route.view==='practice'){ $('#crumb').innerHTML=`<span>你現在在</span><span>全部課程</span><span class="sep">›</span><b>跨課混合複習</b>`; return; }
-  if(['bank','wrong','mix','mixdone'].includes(route.view)){ $('#crumb').innerHTML=`<span>你現在在</span><span>全部課程</span><span class="sep">›</span><b>${{bank:'題庫總覽',wrong:'錯題本',mix:'跨課混合複習',mixdone:'混合複習結果'}[route.view]}</b>`; return; }
+  if(mix&&route.view==='practice'){ $('#crumb').innerHTML=`<span>你現在在</span><span>考前總複習</span><span class="sep">›</span><b>跨課混合複習</b>`; return; }
+  if(['bank','wrong','mix','mixdone'].includes(route.view)){ $('#crumb').innerHTML=`<span>你現在在</span><span>考前總複習</span><span class="sep">›</span><b>${{bank:'題庫總覽',wrong:'錯題本',mix:'跨課混合複習',mixdone:'混合複習結果'}[route.view]}</b>`; return; }
   const parts=route.view==='home'?['全部章節']:[`第 ${C.no} 章 ${C.title}`];
   if(route.view==='read'){ const s=MAP.find(x=>x.id===route.arg); parts.push(s.title); if(curSub) parts.push(s.subs.find(x=>x[0]===curSub)[1]); }
   else if(route.view!=='home'&&route.view!=='chome'){ parts.push({tool:C.toolName,practice:'情境練習',cards:'比較卡',weak:'我的弱點'}[route.view]); }
