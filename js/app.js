@@ -1,7 +1,7 @@
 CH.sort((a,b)=>a.no-b.no);
 const SUBNAME={}; CH.forEach(c=>c.map.forEach(s=>{SUBNAME[s.id]=s.title; s.subs.forEach(([id,t])=>SUBNAME[id]=s.title.split(' ')[0]+' › '+t)}));
 let C=null, MAP, READ, PRACTICE, CARDS, COLORKEY;
-function setCh(no){const c=CH.find(x=>x.no===no)||CH[0]; if(c===C) return; C=c; MAP=c.map;READ=c.read;PRACTICE=c.practice;CARDS=c.cards;COLORKEY=c.colorkey; prac={i:0,step:1,found:new Set(),missed:false,fb:'',picked:new Set()};}
+function setCh(no){const c=CH.find(x=>x.no===no)||CH[0]; if(c===C) return; C=c; MAP=c.map;READ=c.read;PRACTICE=c.practice;CARDS=c.cards;COLORKEY=c.colorkey; prac=newPrac(0);}
 /* ---------- family tree ---------- */
 const P = {}; // id -> {id,label,x,g,sex}
 [['gf','祖父',300,0,'m'],['gm','祖母',400,0,'f'],['mgf','外公',700,0,'m'],['mgm','外婆',800,0,'f'],
@@ -113,7 +113,7 @@ function sideChecks(){
 }
 function sideDefault(){
   const hints = {home:'這一章要回答三個問題，左邊地圖會一直告訴你現在在哪裡。',read:'點課文中有底線的<span class="term" style="cursor:default">專有名詞</span>，這裡會出現定義和「容易跟誰搞混」。',
-    tool:C&&C.tool==='tree'?'點家族樹裡任何人當「我」，再點另一個人，就會畫出路徑並判斷關係。':'每一列選一個分類。答錯會出現判斷提示，答對會說明原因。',chome:'這一章要回答的問題列在中間，點一題就跳到對應的課文。',practice:'每題四步：定位 → 抓線索 → 選答案 → 檢查。選錯會出現針對那個選項的提示。',
+    tool:C&&C.tool==='tree'?'點家族樹裡任何人當「我」，再點另一個人，就會畫出路徑並判斷關係。':'每一列選一個分類。答錯會出現判斷提示，答對會說明原因。',chome:'這一章要回答的問題列在中間，點一題就跳到對應的課文。',practice:'先點題目的紅框字，選項才會出現。文章裡的顏色是幫你標好的線索；同一個概念答對越多次，提示會越少。答錯會出現提示和二選一線索題。',
     cards:'每張卡片最後有快問快答，答錯會記到「我的弱點」。',weak:'錯越多次的概念排在越上面，點「重練」回到對應的課文或比較卡。'};
   $('#side').innerHTML=`<div class="lbl">名詞卡</div><p class="placeholder">${hints[route.view]||''}</p>`+sideChecks();
 }
@@ -147,7 +147,7 @@ function vHome(){
   <div class="block"><h2>這一章要回答的問題</h2><ul class="qs">${H.qs.map(q=>`<li><a href="#read-${q[1]}">${q[0]}<span>${SUBNAME[q[1]]}</span></a></li>`).join('')}</ul></div>
   <div class="block"><h2>練習模式</h2><div class="modes">
    <a href="#tool"><b>${C.toolName}</b><span>${C.toolDesc||'點兩個人，看路徑判斷是血親、姻親還是沒有關係'}</span></a>
-   <a href="#practice"><b>情境練習</b><span>考卷題型，四步引導，選錯有提示</span></a>
+   <a href="#practice"><b>情境練習</b><span>段考題型：先點方向字，選錯有提示和線索題</span></a>
    <a href="#cards"><b>比較卡</b><span>容易搞混的名詞放在一起比</span></a>
    <a href="#weak"><b>我的弱點</b><span>錯過的概念統計，一鍵重練</span></a></div></div>`;
 }
@@ -263,45 +263,98 @@ function markChallenge(truth,r){
 const CH_POOL = [['me','bm'],['me','gz'],['me','jm'],['me','tg'],['me','mgf'],['me','sl'],['ds','bm'],['mo','bm'],['fa','yz'],['gf','mgf'],['ds','mo'],['me','ds'],['bf','sl'],['ds','tg'],['ds','gf'],['bm','gz'],['yz','jm'],['mgm','ds'],['zz','gf'],['bd','bg'],['tg','bj'],['jm','yz']];
 function newChallenge(){ let p; do{p=CH_POOL[Math.floor(Math.random()*CH_POOL.length)];}while(tree.ch&&tree.ch.a===p[0]&&tree.ch.b===p[1]); tree.ch={a:p[0],b:p[1],shown:false}; }
 
-/* ---------- practice view ---------- */
-let prac = {i:0, step:1, found:new Set(), missed:false, fb:'', picked:new Set()};
+/* ---------- practice view (v2：先點方向字 → 作答；app 標好線索，提示依熟練度漸減) ---------- */
+const DAY=86400000;
+let streak = store.get('streak',{});   // tag -> 連續一次答對次數
+let errs   = store.get('errs',{});     // 錯因 -> 次數
+let review = store.get('review',{});   // 題目 id -> {due, ok, ch}
+const ETYPE = {
+  kw:  ['關鍵字誘答','🔑','你最常「被關鍵字帶走」。看到熟悉的字先停一下：誰對誰？在哪裡發生？'],
+  dir: ['題目方向看反','↔','你最常「看反題目方向」。先點紅框字，看清楚要選對的還是錯的、增加還是減少。'],
+  sim: ['相近名詞混淆','⇄','你最常「把很像的名詞搞混」。答錯時看提示裡的判斷問句，再去比較卡快問快答。'],
+  none:['文中沒提到','∅','你最常選到「文章沒寫」的選項。每個選項都問自己：文章哪一句這樣說？沒有就是「無從得知」。'],
+  know:['數字或條件記錯','#','你最常「記錯數字或條件」。去比較卡的數字卡再練一次。']
+};
+const QTYPE = {single:'單題',group:'題組',chart:'圖表',order:'排序',people:'多人說法',post:'社群貼文'};
+function newPrac(i){ return {i:i||0, dirOk:false, picked:new Set(), missed:false, fb:'', et:null, clue:null, clueFb:'', solved:false, help:false}; }
+let prac = newPrac(0);
+function lvlOf(tag){ const s=streak[tag]||0; return s<2?1:s<4?2:3; }
+const LVLNAME = {1:'全標示',2:'只標誘答字',3:'不標示（和段考一樣）'};
+function isTrap(seg){ return seg.k===2 || (seg.k===0 && /^干擾/.test(seg.w||'')); }
+function segHTML(seg,lvl){
+  if(typeof seg==='string') return seg;
+  const w=(seg.w||'').replace(/"/g,'&quot;');
+  if(isTrap(seg) && lvl<=2) return `<span class="sg trap" title="${w}">${seg.c}</span>`;
+  if(lvl===1){ if(seg.k===1) return `<span class="sg key" title="${w}">${seg.c}</span>`; return `<span class="sg bg" title="${w}"><i>背景</i>${seg.c}</span>`; }
+  return seg.c;
+}
+function dirTip(q){
+  if(q.dirTip) return q.dirTip; const d=q.dir;
+  if(/錯誤|不正確|不適當|不恰當|最不/.test(d)) return `這題要選「<b>錯</b>」的那一個。說對的選項都不是答案。`;
+  if(/不包括|不屬於/.test(d)) return `這題要選「<b>不在裡面</b>」的那一個。`;
+  if(/相違背|缺乏/.test(d)) return `這題問的是被違背、被缺少的「<b>正面理念</b>」，不是負面現象。`;
+  if(/減少/.test(d)) return `這題要選「<b>會減少</b>」的。`;
+  if(/增加/.test(d)) return `這題要選「<b>會增加</b>」的。`;
+  if(/正確|符合|相符/.test(d)) return `這題要選「<b>對</b>」的那一個。選項前半、後半都要對。`;
+  if(/最/.test(d)) return `題目說「${d}」：可能不只一個沾到邊，選<b>最貼切</b>的。`;
+  return `看清楚題目問的是「<b>${d}</b>」，再選。`;
+}
+function dueList(){ const now=Date.now(); return PRACTICE.filter(p=>review[p.id]&&review[p.id].due<=now); }
 function vPractice(){
   const q=PRACTICE[prac.i]; const L='ABCD';
-  const stepNames=['① 定位大標','② 抓線索','③ 選答案','④ 檢查'];
-  let h=`<h1>情境練習</h1><p class="lede">照考卷的題型改寫。不要急著選答案，先找到這題在考哪一段課文。</p>
-   <div class="plist">${PRACTICE.map((p,i)=>`<button data-pi="${i}" class="${i===prac.i?'on':''} ${done[p.id]?'done':''}">${i+1}. ${p.title}</button>`).join('')}</div>
-   <div class="block"><div class="steps">${stepNames.map((n,i)=>`<span class="${i+1===prac.step?'on':i+1<prac.step?'ok':''}">${n}</span>`).join('')}</div>`;
-  // passage
-  const locked = prac.step!==2;
-  h+=`<div class="passage ${locked?'locked':''}">${q.passage.map((seg,si)=>typeof seg==='string'?seg:`<span class="clue ${prac.found.has(si)?(seg.k?'key':'dis'):''}" data-si="${si}">${seg.c}</span>`).join('')}</div>`;
-  h+=`<p style="margin-top:12px"><b>${q.stem.replace(q.dir,`<span class="stem-dir">${q.dir}</span>`)}</b></p>`;
-  if(prac.step===1){
-    h+=`<p>這一題最主要在考課本哪一段？</p><div class="opts">${q.secOpts.map((s,i)=>`<button class="opt" data-sec="${s}"><span class="k">${L[i]}</span><span>${SUBNAME[s]}</span></button>`).join('')}</div>`;
-  } else if(prac.step===2){
-    const keys=q.passage.filter(x=>typeof x!=='string'&&x.k).length; const got=[...prac.found].filter(si=>q.passage[si].k).length;
-    h+=`<p>點文中虛線底的句子，找出<b>答題需要的關鍵線索</b>（共 ${keys} 個），也會有干擾句。已找到 ${got} / ${keys}。</p>`;
-    if(prac.fb) h+=`<div class="cluefb">${prac.fb}</div>`;
-    h+=`<button class="next" id="go3" ${got<keys?'disabled':''}>下一步：選答案</button>`;
-  } else if(prac.step>=3){
-    h+=`<div class="opts" id="popts">${q.opts.map((o,i)=>`<button class="opt ${prac.picked.has(i)?(o.ok?'right':'wrong'):''}" data-i="${i}" ${prac.picked.has(i)||prac.step===4?'disabled':''}><span class="k">${L[i]}</span><span>${o.t}</span></button>`).join('')}</div>`;
-    if(prac.fb) h+=`<div class="fb hint">${prac.fb}</div>`;
-    if(prac.step===4){ const card=CARDS.find(c=>c.id===q.rule);
-      h+=`<div class="fb done">${q.exp}</div><div class="cluefb"><b>④ 檢查</b>：題幹問「${q.dir}」，你選的答案有對準嗎？這題用到的判斷口訣：${card.rule} <a href="#cards" data-card="${card.id}">看比較卡「${card.t}」</a></div>`;
+  const lvl = (prac.help||prac.solved)?1:lvlOf(q.tag);
+  let h=`<h1>情境練習</h1><p class="lede">照段考題型改寫。先點題目裡<b>紅框的字</b>，選項才會出現；文章裡的顏色是 app 幫你標好的線索。</p>`;
+  // 提醒：個人最常犯的錯因
+  const topE=Object.entries(errs).sort((a,b)=>b[1]-a[1])[0];
+  if(topE&&topE[1]>=2) h+=`<div class="remind"><span class="etag">${ETYPE[topE[0]][1]} ${ETYPE[topE[0]][0]}</span>${ETYPE[topE[0]][2]}</div>`;
+  // 今天要複習
+  const due=dueList(); const later=PRACTICE.filter(p=>review[p.id]&&review[p.id].due>Date.now()).length;
+  if(due.length) h+=`<div class="review"><b>今天要複習 ${due.length} 題</b>（之前答錯的題目，隔幾天再做一次，連續答對 2 次就移除）：${due.map(p=>`<button data-pi="${PRACTICE.indexOf(p)}">${p.title}</button>`).join('')}</div>`;
+  else if(later) h+=`<div class="review muted">有 ${later} 題答錯過的題目，過幾天會再出現在這裡。</div>`;
+  h+=`<div class="plist">${PRACTICE.map((p,i)=>`<button data-pi="${i}" class="${i===prac.i?'on':''} ${done[p.id]?'done':''}"><span class="qt">${QTYPE[p.type||'single']}</span>${i+1}. ${p.title}</button>`).join('')}</div>`;
+  h+=`<div class="block"><div class="qmeta"><span class="qt">${QTYPE[q.type||'single']}</span>${q.grp?`<span class="grp">${q.grp.t}（第 ${q.grp.n} / ${q.grp.of} 題）</span>`:''}
+     <span class="lvl" title="同一個概念連續一次答對 2 次，提示就少一層">提示：${LVLNAME[lvl]}</span>${!prac.solved&&lvlOf(q.tag)>1?`<button class="ghost small" id="help">${prac.help?'已顯示全部提示':'需要提示'}</button>`:''}</div>`;
+  if(q.grp&&q.grp.n>1&&!prac.solved) h+=`<div class="cluefb">題組第 ${q.grp.n} 題<b>通常考別的課</b>。先想想：這篇文章還能連到哪一課的概念？</div>`;
+  const body=q.passage.map(s=>segHTML(s,lvl)).join('');
+  h+= q.frame==='post'?`<div class="post"><div class="phead">${q.author||'貼文'}<span>· 社群動態</span></div>${body}</div>`:`<div class="passage">${body}</div>`;
+  if(lvl===1) h+=`<div class="segkey"><span class="sg key">關鍵線索</span><span class="sg trap">誘答字：看起來像答案，其實不是</span><span class="sg bg"><i>背景</i>不影響答案</span>${prac.solved?'':'<span class="muted">滑鼠移到上面看說明</span>'}</div>`;
+  const stem = q.stem.includes(q.dir)? q.stem.replace(q.dir,`<button class="dirbtn ${prac.dirOk?'ok':''}" id="dirbtn">${q.dir}</button>`) : `${q.stem} <button class="dirbtn ${prac.dirOk?'ok':''}" id="dirbtn">${q.dir}</button>`;
+  h+=`<p class="stem">${stem}</p>`;
+  if(!prac.dirOk){ h+=`<p class="dirask">👆 先點題目裡<b>紅框的字</b>，選項才會出現。</p>`; }
+  else{
+    h+=`<div class="dirtip">${dirTip(q)}</div>`;
+    const lock = prac.clue==='ask';
+    h+=`<div class="opts" id="popts">${q.opts.map((o,i)=>`<button class="opt ${prac.picked.has(i)?(o.ok?'right':'wrong'):''}" data-i="${i}" ${prac.picked.has(i)||prac.solved||lock?'disabled':''}><span class="k">${L[i]}</span><span>${o.t}</span></button>`).join('')}</div>`;
+    if(prac.fb&&!prac.solved){ h+=`<div class="fb hint">${prac.et?`<span class="etag">${ETYPE[prac.et][1]} ${ETYPE[prac.et][0]}</span>`:''}${prac.fb}</div>`; }
+    if(prac.clue&&!prac.solved){ const c=q.clue;
+      h+=`<div class="cluebox"><div class="clbl">線索題（二選一）</div><p>${c.q}</p><div class="cl2">${c.o.map((o,i)=>`<button class="opt ${prac.clue==='done'?(i===c.a?'right':(prac.clueP===i?'wrong':'')):''}" data-ci="${i}" ${prac.clue==='done'?'disabled':''}><span>${o}</span></button>`).join('')}</div>${prac.clueFb?`<div class="cluefb">${prac.clueFb}</div>`:''}${lock?'<p class="muted small">先回答線索題，再回去選答案。</p>':''}</div>`; }
+    if(prac.solved){ const card=CARDS.find(c=>c.id===q.rule);
+      h+=`<div class="fb done">${q.exp}</div><div class="where2">📍 這題在：第 ${C.no} 章 › ${SUBNAME[q.ans]||''}${q.also?`　＋　${q.also}`:''}</div>`;
+      if(q.exam) h+=`<div class="exam"><div class="clbl">段考這樣考過</div>${q.exam}</div>`;
+      if(card) h+=`<div class="cluefb"><b>判斷口訣</b>：${card.rule} <a href="#cards" data-card="${card.id}">看比較卡「${card.t}」</a></div>`;
       h+= prac.i<PRACTICE.length-1?`<button class="next" id="nextp">下一題</button>`:`<a class="next" style="display:inline-block;text-decoration:none" href="#weak">看我的弱點</a>`; }
   }
   h+='</div>';
   $('#view').innerHTML=h;
-  document.querySelectorAll('.plist button').forEach(b=>b.onclick=()=>{prac={i:+b.dataset.pi,step:1,found:new Set(),missed:false,fb:'',picked:new Set()};vPractice();});
-  if(prac.step===1) document.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{
-    if(b.dataset.sec===q.ans){prac.step=2;prac.fb='';vPractice();}
-    else{b.classList.add('wrong');b.disabled=true; const other=document.querySelector('.fbsec'); const t=`「${SUBNAME[b.dataset.sec]}」不是這題的重點。題目問的是哪兩個人之間、或哪種家庭？`;
-      if(other) other.textContent=t; else b.parentElement.insertAdjacentHTML('afterend',`<div class="fb hint fbsec">${t}</div>`);}
+  document.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{prac=newPrac(+b.dataset.pi);vPractice();$('#main').scrollTop=0;});
+  const db=$('#dirbtn'); if(db) db.onclick=()=>{ if(!prac.dirOk){prac.dirOk=true;vPractice();} };
+  const hp=$('#help'); if(hp) hp.onclick=()=>{prac.help=true;vPractice();};
+  if(prac.dirOk&&!prac.solved) document.querySelectorAll('#popts .opt').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i; const o=q.opts[i]; prac.picked.add(i);
+    if(o.ok){ prac.solved=true; prac.fb=''; markDone(q.id);
+      if(!prac.missed){ if(!prac.help){streak[q.tag]=(streak[q.tag]||0)+1; store.set('streak',streak);}
+        const r=review[q.id]; if(r){ r.ok++; if(r.ok>=2) delete review[q.id]; else r.due=Date.now()+3*DAY; store.set('review',review);} }
+    } else {
+      prac.fb=o.h||'再想想看。'; prac.et=o.e||null;
+      if(!prac.missed){ prac.missed=true; miss(q.tag); if(o.e){errs[o.e]=(errs[o.e]||0)+1; store.set('errs',errs);}
+        streak[q.tag]=0; store.set('streak',streak); review[q.id]={due:Date.now()+DAY,ok:0,ch:C.no}; store.set('review',review);
+        if(q.clue) prac.clue='ask'; }
+    }
+    vPractice();
   });
-  if(prac.step===2){ document.querySelectorAll('.clue').forEach(c=>c.onclick=()=>{const si=+c.dataset.si; if(prac.found.has(si))return; prac.found.add(si); const seg=q.passage[si]; prac.fb=(seg.k?'✔ 關鍵線索：':'✘ ')+seg.w; vPractice();});
-    const g=$('#go3'); if(g) g.onclick=()=>{prac.step=3;prac.fb='';vPractice();}; }
-  if(prac.step===3) document.querySelectorAll('#popts .opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.i; const o=q.opts[i]; prac.picked.add(i);
-    if(o.ok){prac.step=4;prac.fb='';markDone(q.id);} else {prac.fb=o.h; if(!prac.missed){prac.missed=true;miss(q.tag);}} vPractice();});
-  const np=$('#nextp'); if(np) np.onclick=()=>{prac={i:prac.i+1,step:1,found:new Set(),missed:false,fb:'',picked:new Set()};vPractice();};
+  if(prac.clue==='ask') document.querySelectorAll('[data-ci]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ci, c=q.clue; prac.clue='done'; prac.clueP=i;
+    prac.clueFb=(i===c.a?'✔ 對！':'✘ 正確的是「'+c.o[c.a]+'」。')+c.why+'　現在回去再選一次答案。'; vPractice();});
+  const np=$('#nextp'); if(np) np.onclick=()=>{prac=newPrac(prac.i+1);vPractice();$('#main').scrollTop=0;};
   const cl=document.querySelector('[data-card]'); if(cl) cl.onclick=()=>{pendingCard=cl.dataset.card;};
 }
 
@@ -322,13 +375,19 @@ function vCards(){
 /* ---------- weak view ---------- */
 function vWeak(){
   const rows=Object.entries(mistakes).sort((a,b)=>b[1]-a[1]); const max=rows.length?rows[0][1]:1;
-  $('#view').innerHTML=`<h1>我的弱點</h1><p class="lede">在定位小測、家族樹挑戰、情境練習、快問快答第一次答錯，都會記在這裡。紀錄只存在這台電腦的瀏覽器。</p>
-   <div class="block">${rows.length?`<div class="bars">${rows.map(([t,n])=>{const info=TAGINFO[t]||[t,'s31-1','c-inlaw'];
-     return `<div class="bar"><span>${info[0]}</span><div class="track"><div class="fill" style="width:${n/max*100}%"></div></div><span class="n">${n}</span><span class="go"><a href="#read-${info[1]}">重讀課文</a>　<a href="#cards" data-card="${info[2]}">比較卡</a></span></div>`;}).join('')}</div>
-     <p style="margin-top:16px"><button class="ghost" id="reset">清除紀錄</button></p>`
-     :`<p class="empty">還沒有錯題紀錄。先去<a href="#tree">家族樹挑戰題</a>或<a href="#practice">情境練習</a>試試看。</p>`}</div>`;
+  const er=Object.keys(ETYPE).map(k=>[k,errs[k]||0]).sort((a,b)=>b[1]-a[1]); const emax=Math.max(1,...er.map(x=>x[1]));
+  const rv=[]; CH.forEach(c=>c.practice.forEach((p,i)=>{if(review[p.id]) rv.push([c,p,i,review[p.id]]);}));
+  const any=rows.length||er.some(x=>x[1])||rv.length;
+  $('#view').innerHTML=`<h1>我的弱點</h1><p class="lede">情境練習、定位小測、家族樹挑戰、快問快答第一次答錯，都會記在這裡。紀錄只存在這台電腦的瀏覽器。</p>
+   ${er.some(x=>x[1])?`<div class="block"><h2>我最常犯哪一種錯</h2><p class="muted small">情境練習選錯時，依「為什麼會選錯」分類。</p><div class="bars">${er.map(([k,n])=>`<div class="bar ebar"><span>${ETYPE[k][1]} ${ETYPE[k][0]}</span><div class="track"><div class="fill" style="width:${n/emax*100}%"></div></div><span class="n">${n}</span></div>`).join('')}</div>${er[0][1]?`<div class="remind" style="margin:14px 0 0">${ETYPE[er[0][0]][2]}</div>`:''}</div>`:''}
+   ${rv.length?`<div class="block"><h2>錯題複習排程</h2><p class="muted small">答錯的題目隔 1 天再出現；之後答對一次，隔 3 天再出現；連續答對 2 次就移除。</p><ul class="pts">${rv.map(([c,p,i,r])=>`<li>L${c.no}｜${p.title}　<span class="muted">${r.due<=Date.now()?'<b>今天要複習</b>':'下次：'+new Date(r.due).toLocaleDateString('zh-TW')}</span>　<a href="#practice" data-rch="${c.no}" data-ri="${i}">去做</a></li>`).join('')}</ul></div>`:''}
+   <div class="block"><h2>錯在哪些概念</h2>${rows.length?`<div class="bars">${rows.map(([t,n])=>{const info=TAGINFO[t]||[t,'s31-1','c-inlaw'];
+     return `<div class="bar"><span>${info[0]}</span><div class="track"><div class="fill" style="width:${n/max*100}%"></div></div><span class="n">${n}</span><span class="go"><a href="#read-${info[1]}">重讀課文</a>　<a href="#cards" data-card="${info[2]}">比較卡</a></span></div>`;}).join('')}</div>`
+     :`<p class="empty">還沒有錯題紀錄。先去<a href="#tree">家族樹挑戰題</a>或<a href="#practice">情境練習</a>試試看。</p>`}
+     ${any?'<p style="margin-top:16px"><button class="ghost" id="reset">清除紀錄</button></p>':''}</div>`;
   document.querySelectorAll('[data-card]').forEach(a=>a.onclick=()=>{pendingCard=a.dataset.card;});
-  const r=$('#reset'); if(r) r.onclick=()=>{ if(r.dataset.sure){mistakes={};store.set('mistakes',mistakes);renderMap();vWeak();} else {r.dataset.sure=1;r.textContent='再按一次確認清除';} };
+  document.querySelectorAll('[data-rch]').forEach(a=>a.onclick=e=>{e.preventDefault(); setCh(+a.dataset.rch); prac=newPrac(+a.dataset.ri); if(location.hash==='#practice') go(); else location.hash='#practice';});
+  const r=$('#reset'); if(r) r.onclick=()=>{ if(r.dataset.sure){mistakes={};errs={};streak={};review={};['mistakes','errs','streak','review'].forEach(k=>store.set(k,{}));renderMap();vWeak();} else {r.dataset.sure=1;r.textContent='再按一次確認清除';} };
 }
 
 /* ======================= ROUTER ======================= */
