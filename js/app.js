@@ -92,12 +92,12 @@ function renderMap(){
   [['tool',C.toolName],['practice','情境練習'],['cards','比較卡'],['weak','我的弱點']].forEach(([v,t])=>{
     h+=`<a href="#${v}" class="mode ${route.view===v?'on':''}"><span>${t}</span>${v==='weak'&&tot?`<span class="cnt">${tot}</span>`:''}</a>`;
   });
-  h+=`<h4>考前總複習</h4><a href="#bank" class="mode ${route.view==='bank'?'on':''}"><span>📚 題庫總覽</span></a><a href="#wrong" class="mode ${route.view==='wrong'?'on':''}"><span>📕 錯題本</span>${wn?`<span class="cnt">${wn}</span>`:''}</a><a href="#mix" class="mode ${route.view==='mix'||route.view==='mixdone'?'on':''}"><span>🔀 跨課混合複習</span>${dn?`<span class="cnt">今天 ${dn}</span>`:''}</a><div class="syncpill s-${SYNC.mode}" title="${esc(SYNC.msg)}">${SYNCICON[SYNC.mode]} ${SYNCNAME[SYNC.mode]}</div>`;
+  h+=`<h4>考前總複習</h4><a href="#bank" class="mode ${route.view==='bank'?'on':''}"><span>📚 題庫總覽</span></a><a href="#wrong" class="mode ${route.view==='wrong'?'on':''}"><span>📕 錯題本</span>${wn?`<span class="cnt">${wn}</span>`:''}</a><a href="#mix" class="mode ${route.view==='mix'||route.view==='mixdone'?'on':''}"><span>🔀 跨課混合複習</span>${dn?`<span class="cnt">今天 ${dn}</span>`:''}</a><a href="#exam" class="mode ${route.view==='exam'?'on':''}"><span>📝 模擬段考</span>${exam&&!exam.done?'<span class="cnt">考試中</span>':''}</a><div class="syncpill s-${SYNC.mode}" title="${esc(SYNC.msg)}">${SYNCICON[SYNC.mode]} ${SYNCNAME[SYNC.mode]}</div>`;
   $('#map').innerHTML=h;
 }
 function renderCrumb(){
   if(mix&&route.view==='practice'){ $('#crumb').innerHTML=`<span>你現在在</span><span>考前總複習</span><span class="sep">›</span><b>跨課混合複習</b>`; return; }
-  if(['bank','wrong','mix','mixdone'].includes(route.view)){ $('#crumb').innerHTML=`<span>你現在在</span><span>考前總複習</span><span class="sep">›</span><b>${{bank:'題庫總覽',wrong:'錯題本',mix:'跨課混合複習',mixdone:'混合複習結果'}[route.view]}</b>`; return; }
+  if(['bank','wrong','mix','mixdone','exam'].includes(route.view)){ $('#crumb').innerHTML=`<span>你現在在</span><span>考前總複習</span><span class="sep">›</span><b>${{bank:'題庫總覽',wrong:'錯題本',mix:'跨課混合複習',mixdone:'混合複習結果',exam:'模擬段考'}[route.view]}</b>`; return; }
   const parts=route.view==='home'?['全部章節']:[`第 ${C.no} 章 ${C.title}`];
   if(route.view==='read'){ const s=MAP.find(x=>x.id===route.arg); parts.push(s.title); if(curSub) parts.push(s.subs.find(x=>x[0]===curSub)[1]); }
   else if(route.view!=='home'&&route.view!=='chome'){ parts.push({tool:C.toolName,practice:'情境練習',cards:'比較卡',weak:'我的弱點'}[route.view]); }
@@ -121,7 +121,7 @@ function sideDefault(){
   const hints = {home:'這一章要回答三個問題，左邊地圖會一直告訴你現在在哪裡。',read:'點課文中有底線的<span class="term" style="cursor:default">專有名詞</span>，這裡會出現定義和「容易跟誰搞混」。',
     tool:C&&C.tool==='tree'?'點家族樹裡任何人當「我」，再點另一個人，就會畫出路徑並判斷關係。':'每一列選一個分類。答錯會出現判斷提示，答對會說明原因。',chome:'這一章要回答的問題列在中間，點一題就跳到對應的課文。',practice:'先點題目的紅框字，選項才會出現。文章裡的顏色是幫你標好的線索；同一個概念答對越多次，提示會越少。答錯會出現提示和二選一線索題。',
     cards:'每張卡片最後有快問快答，答錯會記到「我的弱點」。',weak:'錯越多次的概念排在越上面，點「重練」回到對應的課文或比較卡。',
-    bank:'每一課的題目數、做過幾題、錯過幾題都在表格裡。顏色越綠代表做得越多。',wrong:'答錯過的題目都會留在這裡，就算之後答對了也不會刪掉，兩年後總複習可以再拿出來練。',mix:'選幾課、選題目來源，app 會把題目打散混在一起出，像會考一樣不知道下一題考哪一課。',mixdone:'錯的題目已經記到錯題本，隔天會出現在「今天要複習」。'};
+    bank:'每一課的題目數、做過幾題、錯過幾題都在表格裡。顏色越綠代表做得越多。',wrong:'答錯過的題目都會留在這裡，就算之後答對了也不會刪掉，兩年後總複習可以再拿出來練。',mix:'選幾課、選題目來源，app 會把題目打散混在一起出，像會考一樣不知道下一題考哪一課。',mixdone:'錯的題目已經記到錯題本，隔天會出現在「今天要複習」。',exam:'模擬段考沒有顏色提示和線索題，和真正的段考一樣。可以用上方的題號格子跳題，交卷後才看答案和錯因分析。'};
   $('#side').innerHTML=`<div class="lbl">名詞卡</div><p class="placeholder">${hints[route.view]||''}</p>`+sideChecks();
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-t]'); if(t) showTerm(t.dataset.t);});
@@ -573,13 +573,103 @@ function vMixDone(){
   mix=null; renderMap();
 }
 
+/* ---------- 模擬段考 ---------- */
+let exam=null, examTick=null;
+let examCfg={chs:[4,5,6].filter(n=>CH.some(c=>c.no===n)), timed:true};
+let examHist=store.get('exams',[]);
+const EXAM_MIN=45;
+function eq(x){ const c=CH.find(c=>c.no===x[0]); return {c,q:c.practice[x[1]]}; }
+function ptsOf(q){ return q.grp?3:2; }
+function examList(chs){
+  const singles=[], groups=[];
+  CH.forEach(c=>{ if(!chs.includes(c.no)) return; const g={};
+    c.practice.forEach((p,i)=>{ if(p.grp){ const k=c.no+p.grp.t; (g[k]=g[k]||[]).push([c.no,i]); } else singles.push([c.no,i]); });
+    Object.values(g).forEach(x=>groups.push(x)); });
+  return shuffle(singles).concat(...shuffle(groups));
+}
+function recordWrong(c,q,i){ const o=i==null?null:q.opts[i];
+  miss(q.tag); if(o&&o.e){errs[o.e]=(errs[o.e]||0)+1; store.set('errs',errs);}
+  streak[q.tag]=0; store.set('streak',streak); review[q.id]={due:Date.now()+DAY,ok:0,ch:c.no}; store.set('review',review);
+  const w=wrong[q.id]||{ch:c.no,n:0,first:Date.now()}; w.n++; w.last=Date.now(); w.e=(o&&o.e)||null; w.pick=i==null?-1:i; wrong[q.id]=w; store.set('wrong',wrong);
+  if(window.cloudSave) window.cloudSave(); }
+function fmtT(ms){ ms=Math.max(0,ms); const s=Math.ceil(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
+function examLeft(){ return exam.limit? exam.start+exam.limit-Date.now() : null; }
+function vExam(){
+  clearInterval(examTick);
+  if(exam&&exam.done) return vExamResult();
+  if(!exam){
+    const list=examList(examCfg.chs); const tot=list.reduce((a,x)=>a+ptsOf(eq(x).q),0); const ng=list.filter(x=>eq(x).q.grp).length;
+    $('#view').innerHTML=`<h1>📝 模擬段考</h1><ul class="lede"><li>和段考一樣：<b>沒有顏色提示、沒有線索題</b>，交卷後才看答案</li><li>單題每題 2 分、題組每題 3 分，最後<b>換算成 100 分</b></li><li>選錯的題目會收進錯題本，隔天出現在「今天要複習」</li></ul>
+    <div class="block mixcfg"><h2>① 考試範圍</h2><div class="chips">${CH.map(c=>`<button class="chip ${examCfg.chs.includes(c.no)?'on':''}" data-ech="${c.no}"><span class="lno l${c.no}">L${c.no}</span> ${c.title}</button>`).join('')}</div>
+     <h2>② 計時</h2><div class="chips"><button class="chip ${examCfg.timed?'on':''}" data-et="1">⏱ ${EXAM_MIN} 分鐘（和段考一樣）</button><button class="chip ${examCfg.timed?'':'on'}" data-et="0">不計時</button></div>
+     <p>共 <b>${list.length}</b> 題（題組 ${ng} 題），滿分 ${tot} 分，換算成 100 分。</p>
+     <p><button class="next" id="estart" ${list.length?'':'disabled'}>開始考試</button></p></div>
+    ${examHist.length?`<div class="block"><h2>考過的紀錄</h2><table class="bank"><thead><tr><th>日期</th><th>範圍</th><th>分數</th><th>答對</th><th>用時</th></tr></thead><tbody>${examHist.slice().reverse().map(h=>`<tr><td class="mono small">${new Date(h.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${h.chs.map(n=>`<span class="lno l${n}">L${n}</span>`).join(' ')}</td><td class="mono"><b>${h.pct}</b></td><td class="mono">${h.ok}/${h.n}</td><td class="mono small">${fmtT(h.ms)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+    document.querySelectorAll('[data-ech]').forEach(b=>b.onclick=()=>{const k=+b.dataset.ech; examCfg.chs=examCfg.chs.includes(k)?examCfg.chs.filter(x=>x!==k):examCfg.chs.concat(k).sort(); vExam();});
+    document.querySelectorAll('[data-et]').forEach(b=>b.onclick=()=>{examCfg.timed=b.dataset.et==='1'; vExam();});
+    $('#estart').onclick=()=>{ exam={list,ans:{},dir:{},pos:0,start:Date.now(),limit:examCfg.timed?EXAM_MIN*60000:0,chs:examCfg.chs.slice(),done:false}; vExam(); $('#main').scrollTop=0; };
+    return;
+  }
+  const L='ABCD', k=exam.pos, {c,q}=eq(exam.list[k]); const nAns=Object.keys(exam.ans).length;
+  let gl=''; if(q.grp){ const ks=exam.list.map((x,j)=>[x,j]).filter(([x])=>{const e=eq(x); return e.c===c&&e.q.grp&&e.q.grp.t===q.grp.t;}).map(([,j])=>j+1); gl=`<span class="grp">第 ${ks[0]}–${ks[ks.length-1]} 題為題組</span>`; }
+  const stem = q.stem.includes(q.dir)? q.stem.replace(q.dir,`<button class="dirbtn ${exam.dir[k]?'ok':''}" id="dirbtn">${q.dir}</button>`) : `${q.stem} <button class="dirbtn ${exam.dir[k]?'ok':''}" id="dirbtn">${q.dir}</button>`;
+  const body=q.passage.map(s=>segHTML(s,3)).join('');
+  $('#view').innerHTML=`<h1>📝 模擬段考</h1>
+   <div class="exambar"><span class="etime ${exam.limit?'':'muted'}" id="etimer">${exam.limit?'⏱ 剩 '+fmtT(examLeft()):'不計時'}</span><span>已作答 <b>${nAns}</b> / ${exam.list.length}</span><button class="ghost small" id="esubmit">交卷</button><span id="esure" class="small"></span></div>
+   <div class="egrid">${exam.list.map((x,j)=>`<button data-ej="${j}" class="${j===k?'cur':''} ${exam.ans[j]!=null?'ans':''} ${eq(x).q.grp?'g':''}">${j+1}</button>`).join('')}</div>
+   <div class="block"><div class="qmeta"><b>第 ${k+1} 題</b><span class="muted">（${ptsOf(q)} 分）</span>${gl}</div>
+   ${q.frame==='post'?`<div class="post"><div class="phead">${q.author||'貼文'}<span>· 社群動態</span></div>${body}</div>`:`<div class="passage">${body}</div>`}
+   <p class="stem">${stem}</p>
+   ${exam.dir[k]?'':'<p class="dirask">👆 先點紅框的字，再作答（養成習慣）。</p>'}
+   <div class="opts" id="eopts">${q.opts.map((o,i)=>`<button class="opt ${exam.ans[k]===i?'picked':''}" data-i="${i}" ${exam.dir[k]?'':'disabled'}><span class="k">${L[i]}</span><span>${o.t}</span></button>`).join('')}</div>
+   <p style="margin-top:16px"><button class="ghost" id="eprev" ${k?'':'disabled'}>← 上一題</button>　${k<exam.list.length-1?'<button class="next" id="enext" style="margin-top:0">下一題 →</button>':'<button class="next" id="esubmit2" style="margin-top:0">交卷</button>'}</p></div>`;
+  const goTo=j=>{exam.pos=j; vExam(); $('#main').scrollTop=0;};
+  document.querySelectorAll('[data-ej]').forEach(b=>b.onclick=()=>goTo(+b.dataset.ej));
+  $('#dirbtn').onclick=()=>{ exam.dir[k]=true; vExam(); };
+  document.querySelectorAll('#eopts .opt').forEach(b=>b.onclick=()=>{ exam.ans[k]=+b.dataset.i; vExam(); });
+  const pv=$('#eprev'); if(pv) pv.onclick=()=>goTo(k-1); const nx=$('#enext'); if(nx) nx.onclick=()=>goTo(k+1);
+  const sub=()=>{ const left=exam.list.length-Object.keys(exam.ans).length; const s=$('#esubmit');
+    if(left&&!s.dataset.sure){ s.dataset.sure=1; s.textContent='確定交卷'; $('#esure').textContent=`還有 ${left} 題沒作答，沒作答算錯。再按一次「確定交卷」。`; return; }
+    finishExam(); };
+  $('#esubmit').onclick=sub; const s2=$('#esubmit2'); if(s2) s2.onclick=()=>{ $('#esubmit').click(); };
+  if(exam.limit) examTick=setInterval(()=>{ if(route.view!=='exam'||!exam||exam.done){clearInterval(examTick);return;} const t=$('#etimer'); const left=examLeft();
+    if(t){ t.textContent='⏱ 剩 '+fmtT(left); t.classList.toggle('low',left<5*60000); } if(left<=0){ clearInterval(examTick); finishExam(true); } },1000);
+}
+function finishExam(timeout){
+  clearInterval(examTick); const r={ok:0,n:exam.list.length,score:0,tot:0,byCh:{},byE:{},wrongs:[],timeout:!!timeout,ms:Date.now()-exam.start};
+  exam.list.forEach((x,j)=>{ const {c,q}=eq(x); const p=ptsOf(q); const a=exam.ans[j]; const right=a!=null&&q.opts[a]&&q.opts[a].ok;
+    const b=r.byCh[c.no]=r.byCh[c.no]||{n:0,ok:0,score:0,tot:0}; b.n++; b.tot+=p; r.tot+=p;
+    if(right){ r.ok++; r.score+=p; b.ok++; b.score+=p; markDone(q.id); }
+    else { const e=a==null?'skip':(q.opts[a].e||'none'); r.byE[e]=(r.byE[e]||0)+1; r.wrongs.push({j,x,a,e}); recordWrong(c,q,a); markDone(q.id); } });
+  r.pct=Math.round(r.score/r.tot*100); exam.done=true; exam.result=r;
+  examHist.push({at:Date.now(),chs:exam.chs,pct:r.pct,ok:r.ok,n:r.n,ms:r.ms}); store.set('exams',examHist);
+  renderMap(); vExam(); $('#main').scrollTop=0;
+}
+function vExamResult(){
+  const r=exam.result, L='ABCD';
+  const EN=Object.assign({},ETYPE,{skip:['沒作答','○','時間分配：先做會的，最後一定要每題都填。']});
+  const er=Object.entries(r.byE).sort((a,b)=>b[1]-a[1]); const emax=Math.max(1,...er.map(x=>x[1]));
+  $('#view').innerHTML=`<h1>📝 模擬段考成績</h1>
+   <div class="block escore"><div class="big">${r.pct}<small> 分</small></div><div>答對 <b>${r.ok}</b> / ${r.n} 題　原始分數 ${r.score} / ${r.tot}　用時 ${fmtT(r.ms)}${r.timeout?'　<b class="bad">時間到自動交卷</b>':''}</div></div>
+   <div class="block"><h2>各課得分</h2><table class="bank"><thead><tr><th>課</th><th>答對</th><th>得分</th><th>得分率</th></tr></thead><tbody>${Object.entries(r.byCh).map(([n,b])=>{const c=CH.find(c=>c.no===+n); return `<tr><td><span class="lno l${n}">L${n}</span> ${c.title}</td><td class="mono">${b.ok}/${b.n}</td><td class="mono">${b.score}/${b.tot}</td><td><div class="minibar"><i style="width:${b.score/b.tot*100}%"></i></div><span class="mono">${Math.round(b.score/b.tot*100)}%</span></td></tr>`;}).join('')}</tbody></table></div>
+   ${er.length?`<div class="block"><h2>這次錯在哪一種</h2><div class="bars">${er.map(([k,n])=>`<div class="bar ebar"><span>${EN[k][1]} ${EN[k][0]}</span><div class="track"><div class="fill" style="width:${n/emax*100}%"></div></div><span class="n">${n}</span></div>`).join('')}</div><div class="remind" style="margin:14px 0 0">${EN[er[0][0]][2]}</div></div>`:''}
+   ${r.wrongs.length?`<div class="block"><h2>錯題分析（${r.wrongs.length} 題）</h2>${r.wrongs.map(w=>{const {c,q}=eq(w.x); const ci=q.opts.findIndex(o=>o.ok); const o=w.a==null?null:q.opts[w.a];
+      return `<div class="ewrong"><div class="qmeta"><b>第 ${w.j+1} 題</b><span class="lno l${c.no}">L${c.no}</span><span>${q.title}</span>${EN[w.e]?`<span class="etag">${EN[w.e][1]} ${EN[w.e][0]}</span>`:''}</div>
+       <p class="small">${q.stem}</p><p>你選：${o?`<b class="bad">${L[w.a]}</b> ${o.t}`:'<span class="muted">沒作答</span>'}　｜　正解：<b class="ok">${L[ci]}</b> ${q.opts[ci].t}</p>
+       ${o&&o.h?`<div class="fb hint">${o.h}</div>`:''}<div class="cluefb">${q.exp}</div></div>`;}).join('')}
+     <p><button class="next" id="eredo">🔁 用練習模式重做這 ${r.wrongs.length} 題（有提示和線索題）</button></p></div>`:'<div class="block"><p>全對！🎉</p></div>'}
+   <p><button class="ghost" id="eagain">再考一次</button></p>`;
+  const rd=$('#eredo'); if(rd) rd.onclick=()=>{ const list=r.wrongs.map(w=>w.x); exam=null; startMix(list,'模擬段考錯題重做（'+list.length+' 題）'); };
+  $('#eagain').onclick=()=>{ exam=null; vExam(); };
+}
+
 /* ======================= ROUTER ======================= */
 function go(){
   const h=(location.hash||'#home').slice(1);
   let m; curSub=null; if(window._io) window._io.disconnect();
   if((m=h.match(/^read-(s(\d)\d)(?:-(\d))?$/))){ setCh(+m[2]); route={view:'read',arg:m[1]}; vRead(m[1]); if(m[3]){curSub=m[1]+'-'+m[3]; const el=document.getElementById(curSub); if(el) el.scrollIntoView();} else $('#main').scrollTop=0; }
   else if((m=h.match(/^c(\d)$/))){ setCh(+m[1]); route={view:'chome'}; vHome(); $('#main').scrollTop=0; }
-  else if(['bank','wrong','mix','mixdone'].includes(h)){ if(!C) setCh(CH[0].no); route={view:h,arg:null}; $('#main').scrollTop=0; ({bank:vBank,wrong:vWrong,mix:vMix,mixdone:vMixDone})[h](); }
+  else if(['bank','wrong','mix','mixdone','exam'].includes(h)){ if(!C) setCh(CH[0].no); route={view:h,arg:null}; $('#main').scrollTop=0; ({bank:vBank,wrong:vWrong,mix:vMix,mixdone:vMixDone,exam:vExam})[h](); }
   else if(['tool','tree','practice','cards','weak'].includes(h)){
     if(h==='tree') setCh(3); if(!C) setCh(CH[0].no);
     if(h==='cards'&&pendingCard){const c=CH.find(c=>c.cards.some(x=>x.id===pendingCard)); if(c) setCh(c.no);}

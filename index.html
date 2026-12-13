@@ -172,6 +172,15 @@ th{background:var(--surface-2);font-weight:700;white-space:nowrap}
 .plist button.on{border-color:var(--accent);background:var(--accent-soft)}
 .plist button.done{color:var(--ok);font-weight:700}
 .stem-dir{background:var(--hl);font-weight:700;padding:0 3px;border-radius:3px}
+.exambar{position:sticky;top:52px;z-index:4;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;border:2px solid var(--accent);background:var(--accent-soft);border-radius:12px;padding:8px 14px;margin:0 0 10px;font-size:15px}
+.etime{font-weight:800;font-variant-numeric:tabular-nums;font-size:18px} .etime.low{color:var(--bad)}
+.egrid{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 14px}
+.egrid button{width:34px;height:30px;border:1.5px solid var(--line);background:var(--surface);border-radius:6px;font-size:13px;font-variant-numeric:tabular-nums;padding:0}
+.egrid button.g{border-style:dashed} .egrid button.ans{background:var(--blood-soft);border-color:var(--blood)} .egrid button.cur{outline:2.5px solid var(--accent);outline-offset:1px;font-weight:800}
+.opt.picked{border-color:var(--blood);background:var(--blood-soft);font-weight:700}
+.escore{display:flex;gap:24px;align-items:center;flex-wrap:wrap} .escore .big{font-family:var(--f-display);font-size:56px;font-weight:800;color:var(--accent);line-height:1} .escore small{font-size:20px}
+.ewrong{border-top:1px solid var(--line);padding:12px 0} .ewrong:first-of-type{border-top:0}
+b.bad,.bad{color:var(--bad)} b.ok{color:var(--ok)}
 /* practice v2 */
 .sg{border-radius:4px;padding:1px 3px}
 .sg.key{color:var(--blood);background:var(--blood-soft);font-weight:700}
