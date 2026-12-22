@@ -291,6 +291,15 @@ b.bad,.bad{color:var(--bad)} b.ok{color:var(--ok)}
 /* 題庫・錯題本・混合複習・雲端儲存 */
 .lno{display:inline-block;font-weight:700;font-size:12px;color:#fff;border-radius:6px;padding:0 7px;line-height:20px;font-variant-numeric:tabular-nums}
 .lno.l1{background:#1f6fb2}.lno.l2{background:#7a55a8}.lno.l3{background:#c4552b}.lno.l4{background:#2e7d4f}.lno.l5{background:#b07a12}.lno.l6{background:#0f8396}
+.lno.l21{background:#1f6fb2}.lno.l22{background:#7a55a8}.lno.l23{background:#c4552b}.lno.l24{background:#2e7d4f}.lno.l25{background:#b07a12}.lno.l26{background:#0f8396}
+.lno{white-space:nowrap}
+.semtabs{display:flex;margin:14px 8px 0;border:1.5px solid var(--accent);border-radius:8px;overflow:hidden}
+.semtabs a{flex:1;text-align:center;padding:4px 0!important;border-radius:0!important;font-weight:700;color:var(--accent)}
+.semtabs a.on{background:var(--accent-soft)}
+.semtabs+.chtabs{margin-top:8px}
+.semh{font-family:var(--f-display);font-size:24px;margin:26px 0 12px}
+.semh span{font-size:14px;background:var(--accent);color:#fff;border-radius:6px;padding:2px 10px;margin-right:10px;vertical-align:3px}
+.pcard.soon{border-style:dashed;color:var(--muted)}.pcard.soon:hover{border-color:var(--line)}
 .syncpill{margin:10px 8px 0;font-size:12px;border-radius:999px;padding:2px 10px;display:inline-block;background:var(--surface-2);color:var(--muted)}
 .syncpill.s-cloud{background:var(--ok-soft);color:var(--ok)}.syncpill.s-readonly,.syncpill.s-err{background:var(--bad-soft);color:var(--bad)}.syncpill.s-local{background:var(--hl);color:var(--ink)}
 .sync{display:flex;gap:12px;align-items:center;border-radius:12px;padding:10px 16px;margin:0 0 18px;border:1.5px solid var(--line);background:var(--surface)}
@@ -339,4 +348,6 @@ window.T = w => `<span class="term ${TCAT[w]?'c-'+TCAT[w]:'c-f'}" tabindex="0" d
 <script src="data/l04.js"></script>
 <script src="data/l05.js"></script>
 <script src="data/l06.js"></script>
+<!-- 二上 -->
+<script src="data/2a-l01.js"></script>
 <script src="js/app.js"></script>
