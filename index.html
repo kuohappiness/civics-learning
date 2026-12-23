@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{margin:0}</style>
 <title>公民學習網</title>
-<meta name="claude:search" content="國中社會公民的學習網頁，分一上、一下、二上、三上、三下五個學期。有課文導讀、名詞卡、比較卡、分類練習、情境練習題、題庫總覽、錯題本、混合複習、模擬段考和關鍵字搜尋。Civics study site with reading guides, flashcards, quizzes and keyword search.">
+<meta name="claude:search" content="國中社會公民的學習網頁，分一上、一下、二上、二下、三上、三下六個學期。有課文導讀、名詞卡、比較卡、分類練習、情境練習題、題庫總覽、錯題本、混合複習、模擬段考和關鍵字搜尋。Civics study site with reading guides, flashcards, quizzes and keyword search.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
@@ -301,6 +301,17 @@ b.bad,.bad{color:var(--bad)} b.ok{color:var(--ok)}
 .lno.l1{background:#1f6fb2}.lno.l2{background:#7a55a8}.lno.l3{background:#c4552b}.lno.l4{background:#2e7d4f}.lno.l5{background:#b07a12}.lno.l6{background:#0f8396}
 .lno.l11{background:#1f6fb2}.lno.l12{background:#7a55a8}.lno.l13{background:#c4552b}.lno.l14{background:#2e7d4f}.lno.l15{background:#b07a12}.lno.l16{background:#0f8396}
 .lno.l21{background:#1f6fb2}.lno.l22{background:#7a55a8}.lno.l23{background:#c4552b}.lno.l24{background:#2e7d4f}.lno.l25{background:#b07a12}.lno.l26{background:#0f8396}
+.lno.l31{background:#1f6fb2}.lno.l32{background:#7a55a8}.lno.l33{background:#c4552b}.lno.l34{background:#2e7d4f}.lno.l35{background:#b07a12}.lno.l36{background:#0f8396}
+/* 年齡數線（js/ages.js） */
+.ageline{background:var(--surface-2);border-radius:12px;padding:14px 16px;margin:12px 0}
+.ageline label{display:grid;grid-template-columns:11em 1fr;gap:12px;align-items:center;font-weight:700}.ageline input{width:100%;accent-color:var(--accent)}
+.ageline output{font-size:22px;color:var(--accent);font-variant-numeric:tabular-nums}
+.agebtns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.agerow{display:grid;grid-template-columns:8.5em 1fr 11em;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.agerow small{display:block;color:var(--muted)}
+.agebar{position:relative;height:22px}.agebar span{position:absolute;top:0;height:100%;opacity:.35;border-right:2px solid var(--bg);box-sizing:border-box}.agebar span.on{opacity:1}
+.agebar i{position:absolute;top:-5px;width:3px;height:32px;margin-left:-1px;background:var(--ink);border-radius:2px}
+.ag-n{background:var(--bad)}.ag-m{background:var(--inlaw)}.ag-y{background:var(--ok)}.ag-o{background:var(--muted)}
 .lno.l41{background:#1f6fb2}.lno.l42{background:#7a55a8}.lno.l43{background:#c4552b}.lno.l44{background:#2e7d4f}.lno.l45{background:#b07a12}.lno.l46{background:#0f8396}
 .lno.l51{background:#1f6fb2}.lno.l52{background:#7a55a8}
 .lno{white-space:nowrap}
@@ -418,6 +429,14 @@ window.T = w => `<span class="term ${TCAT[w]?'c-'+TCAT[w]:'c-f'}" tabindex="0" d
 <script src="data/2a-l04.js"></script>
 <script src="data/2a-l05.js"></script>
 <script src="data/2a-l06.js"></script>
+<!-- 二下 -->
+<script src="js/ages.js"></script>
+<script src="data/2b-l01.js"></script>
+<script src="data/2b-l02.js"></script>
+<script src="data/2b-l03.js"></script>
+<script src="data/2b-l04.js"></script>
+<script src="data/2b-l05.js"></script>
+<script src="data/2b-l06.js"></script>
 <!-- 三上 -->
 <script src="data/3a-l01.js"></script>
 <script src="data/3a-l02.js"></script>
