@@ -1,6 +1,6 @@
 CH.sort((a,b)=>a.no-b.no);
-/* 學期：一上的課 no 是 1–6；二上的課 no 是 21–26，另外寫 sem:'2a'、ch:1–6（畫面上顯示的章次） */
-const SEMS={'1a':{name:'一上',book:'國中社會 1上 第三篇',title:'公民身分及社群',n:6},'2a':{name:'二上',book:'國中社會 2上 第四篇',title:'民主政治的運作',n:6}};
+/* 學期：一上的課 no 是 1–6；二上的課 no 是 21–26，另外寫 sem:'2a'、ch:1–6（畫面上顯示的章次）；三下的課 no 是 51–52，寫 sem:'3b'、ch:1–2 */
+const SEMS={'1a':{name:'一上',book:'國中社會 1上 第三篇',title:'公民身分及社群',n:6},'2a':{name:'二上',book:'國中社會 2上 第四篇',title:'民主政治的運作',n:6},'3b':{name:'三下',book:'國中社會 3下 第三篇',title:'全球關連',n:2}};
 const semOf=c=>c.sem||'1a', chOf=c=>c.ch||c.no;
 const semList=()=>Object.keys(SEMS).filter(k=>CH.some(c=>semOf(c)===k));
 const semCh=k=>CH.filter(c=>semOf(c)===k);
