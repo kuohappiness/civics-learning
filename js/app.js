@@ -113,10 +113,10 @@ function renderCrumb(){
 
 /* ======================= RENDER: side term panel ======================= */
 function showTerm(w){
-  const g=G[w]; if(!g) return;
+  const g=(C&&C.g&&C.g[w])||G[w]; if(!g) return; // C.g：這一課自己的名詞解釋，優先於全站共用的 G
   document.querySelectorAll('.term').forEach(e=>e.classList.toggle('cur',e.dataset.t===w));
   $('#side').innerHTML=`<div class="lbl">專有名詞</div><h3>${w}</h3><div class="def">${g.def}</div><div class="ex">${g.ex}</div>
-   <div class="vs"><h4>容易搞混</h4>${g.vs.map(([n,t])=>`<div class="item">${G[n]?`<b data-t="${n}" tabindex="0">${n}</b>`:`<strong>${n}</strong>`}：${t}</div>`).join('')}</div>
+   <div class="vs"><h4>容易搞混</h4>${g.vs.map(([n,t])=>`<div class="item">${(G[n]||(C.g&&C.g[n]))?`<b data-t="${n}" tabindex="0">${n}</b>`:`<strong>${n}</strong>`}：${t}</div>`).join('')}</div>
    <div class="where">課本位置：${SUBNAME[g.at]}　<a href="#read-${g.at}">去讀這段</a></div>`+sideChecks();
 }
 function sideChecks(){
