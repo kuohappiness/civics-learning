@@ -15,6 +15,10 @@
 | `data/1b-l0N.js` | 一下各課，格式相同 |
 | `data/2a-l0N.js` | 二上各課，格式相同 |
 | `data/3b-l0N.js` | 三下各課（只有 2 課），格式相同 |
+| `js/google.js` | 網站版的 Google 登入（claude.ai 版不會載入） |
+| `firebase-config.js` | Firebase 網頁設定，和番茄園、歷史、地理同一個專案 |
+| `firestore-civics.rules` | 要加進 Firestore 的一段規則。專案是共用的，只能加這一段，不要整份覆蓋 |
+| `tools/build-site.py` | 產生網站版：`python3 tools/build-site.py <空資料夾>`（不含 `docs/`） |
 | `docs/` | 課文大綱、考卷分析、架構規劃 |
 
 ## 新增一課
@@ -46,5 +50,6 @@
 - **📚 題庫總覽**（`#bank`）：每一課的情境題、做過、錯過、今天要複習、已熟練，一張表看完；可下載／匯入備份檔。
 - **📕 錯題本**（`#wrong`）：情境練習第一次選錯的題目永久保留（錯幾次、錯因、上次選錯的選項、複習狀態），可依課篩選、打散重練。
 - **🔀 跨課混合複習**（`#mix`）：選課、選來源（全部／沒做過／錯過／今天該複習）、選題數，題目打散出，做完才揭曉是哪一課。
-- **儲存**：在 Claude artifact 裡，紀錄存在 db 的 `records/<使用者 id>`（需登入 claude.ai 且分享權限為「參與者 Contributor」以上；擁有者可讀全部紀錄）。沒有登入時存在瀏覽器 localStorage。兩邊會自動合併。
+- **儲存（網站版）**：用 Google 帳號登入，紀錄存在 Firestore `civicsRecords/{uid}`，只有本人能讀寫；換帳號時各人的紀錄分開。原本在 claude.ai 版的紀錄，用「下載備份」再到網站版「匯入備份」搬過去。
+- **儲存（claude.ai 版）**：在 Claude artifact 裡，紀錄存在 db 的 `records/<使用者 id>`（需登入 claude.ai 且分享權限為「參與者 Contributor」以上；擁有者可讀全部紀錄）。沒有登入時存在瀏覽器 localStorage。兩邊會自動合併。
 - artifact 需要宣告的 capabilities：`{db:{rules:[{path:"records",read:"owner",write:"owner"},{path:"records/{self}",read:"interact",write:"interact"}]},user:{},downloads:true}`
