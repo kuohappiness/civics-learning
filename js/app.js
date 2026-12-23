@@ -105,6 +105,7 @@ function renderMap(){
 function renderCrumb(){
   if(mix&&route.view==='practice'){ $('#crumb').innerHTML=`<span>你現在在</span><span>考前總複習</span><span class="sep">›</span><b>跨課混合複習</b>`; return; }
   if(['bank','wrong','mix','mixdone','exam'].includes(route.view)){ $('#crumb').innerHTML=`<span>你現在在</span><span>考前總複習</span><span class="sep">›</span><b>${{bank:'題庫總覽',wrong:'錯題本',mix:'跨課混合複習',mixdone:'混合複習結果',exam:'模擬段考'}[route.view]}</b>`; return; }
+  if(route.view==='search'){ $('#crumb').innerHTML='<span>你現在在</span><b>搜尋</b>'; return; }
   const parts=route.view==='home'?['全部章節']:[SEMS[semOf(C)].name,`第 ${chOf(C)} 章 ${C.title}`];
   if(route.view==='read'){ const s=MAP.find(x=>x.id===route.arg); parts.push(s.title); if(curSub) parts.push(s.subs.find(x=>x[0]===curSub)[1]); }
   else if(route.view!=='home'&&route.view!=='chome'){ parts.push({tool:C.toolName,practice:'情境練習',cards:'比較卡',weak:'我的弱點'}[route.view]); }
@@ -112,8 +113,8 @@ function renderCrumb(){
 }
 
 /* ======================= RENDER: side term panel ======================= */
-function showTerm(w){
-  const g=(C&&C.g&&C.g[w])||G[w]; if(!g) return; // C.g：這一課自己的名詞解釋，優先於全站共用的 G
+function showTerm(w,g){ // g：指定用哪一課的解釋（搜尋結果用），沒給就自動找
+  g=g||(C&&C.g&&C.g[w])||G[w]; if(!g) return; // C.g：這一課自己的名詞解釋，優先於全站共用的 G
   document.querySelectorAll('.term').forEach(e=>e.classList.toggle('cur',e.dataset.t===w));
   $('#side').innerHTML=`<div class="lbl">專有名詞</div><h3>${w}</h3><div class="def">${g.def}</div><div class="ex">${g.ex}</div>
    <div class="vs"><h4>容易搞混</h4>${g.vs.map(([n,t])=>`<div class="item">${(G[n]||(C.g&&C.g[n]))?`<b data-t="${n}" tabindex="0">${n}</b>`:`<strong>${n}</strong>`}：${t}</div>`).join('')}</div>
@@ -125,7 +126,7 @@ function sideChecks(){
   return `<div class="checks"><div class="lbl">這一節的學習 check</div><ul>${s.checks.map(c=>`<li>${c}</li>`).join('')}</ul></div>`;
 }
 function sideDefault(){
-  const hints = {home:'這一章要回答三個問題，左邊地圖會一直告訴你現在在哪裡。',read:'點課文中有底線的<span class="term" style="cursor:default">專有名詞</span>，這裡會出現定義和「容易跟誰搞混」。',
+  const hints = {search:'點一筆「名詞」，解釋會出現在這裡。點課文、比較卡或題目，會直接跳到那個位置；按瀏覽器的「上一頁」可以回到搜尋結果。',home:'這一章要回答三個問題，左邊地圖會一直告訴你現在在哪裡。',read:'點課文中有底線的<span class="term" style="cursor:default">專有名詞</span>，這裡會出現定義和「容易跟誰搞混」。',
     tool:C&&C.tool==='tree'?'點家族樹裡任何人當「我」，再點另一個人，就會畫出路徑並判斷關係。':'每一列選一個分類。答錯會出現判斷提示，答對會說明原因。',chome:'這一章要回答的問題列在中間，點一題就跳到對應的課文。',practice:'先點題目的紅框字，選項才會出現。文章裡的顏色是幫你標好的線索；同一個概念答對越多次，提示會越少。答錯會出現提示和二選一線索題。',
     cards:'每張卡片最後有快問快答，答錯會記到「我的弱點」。',weak:'錯越多次的概念排在越上面，點「重練」回到對應的課文或比較卡。',
     bank:'每一課的題目數、做過幾題、錯過幾題都在表格裡。顏色越綠代表做得越多。',wrong:'答錯過的題目都會留在這裡，就算之後答對了也不會刪掉，兩年後總複習可以再拿出來練。',mix:'選幾課、選題目來源，app 會把題目打散混在一起出，像會考一樣不知道下一題考哪一課。',mixdone:'錯的題目已經記到錯題本，隔天會出現在「今天要複習」。',exam:'模擬段考沒有顏色提示和線索題，和真正的段考一樣。可以用上方的題號格子跳題，交卷後才看答案和錯因分析。'};
@@ -678,12 +679,13 @@ function go(){
   if((m=h.match(/^read-(s(\d+)\d)(?:-(\d))?$/))){ setCh(+m[2]); route={view:'read',arg:m[1]}; vRead(m[1]); if(m[3]){curSub=m[1]+'-'+m[3]; const el=document.getElementById(curSub); if(el) el.scrollIntoView();} else $('#main').scrollTop=0; }
   else if((m=h.match(/^c(\d+)$/))){ setCh(+m[1]); route={view:'chome'}; vHome(); $('#main').scrollTop=0; }
   else if(['bank','wrong','mix','mixdone','exam'].includes(h)){ if(!C) setCh(CH[0].no); route={view:h,arg:null}; $('#main').scrollTop=0; ({bank:vBank,wrong:vWrong,mix:vMix,mixdone:vMixDone,exam:vExam})[h](); }
+  else if(h==='search'){ if(!C) setCh(CH[0].no); route={view:'search',arg:null}; vSearch(); $('#main').scrollTop=srch.scroll; }
   else if(['tool','tree','practice','cards','weak'].includes(h)){
     if(h==='tree') setCh(3); if(!C) setCh(CH[0].no);
     if(h==='cards'&&pendingCard){const c=CH.find(c=>c.cards.some(x=>x.id===pendingCard)); if(c) setCh(c.no);}
     const v=h==='tree'?'tool':h; route={view:v,arg:null}; $('#main').scrollTop=0;
     ({tool:()=>{ if(C.tool==='tree'){ if(tree.mode==='challenge'&&!tree.ch) newChallenge(); vTree(); } else vSorters(); },practice:vPractice,cards:vCards,weak:vWeak})[v](); }
   else { if(!C) setCh(CH[0].no); route={view:'home',arg:null}; vPortal(); $('#main').scrollTop=0; }
-  renderMap(); renderCrumb(); sideDefault();
+  renderMap(); renderCrumb(); sideDefault(); applySearchJump();
 }
-window.addEventListener('hashchange',go); go();
+window.addEventListener('hashchange',go); initSearch(); go();
