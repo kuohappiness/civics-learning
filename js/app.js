@@ -137,7 +137,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'){const t=e.target.clo
 
 /* ======================= quiz widget ======================= */
 function quizHTML(qz,id){
-  const L='ABCD';
+  const L='ABCDE';
   return `<div class="quiz" data-q="${id}"><div class="qlabel">定位小測</div><div class="q">${qz.q}</div><div class="opts">${qz.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="k">${L[i]}</span><span>${o}</span></button>`).join('')}</div><div class="fbwrap"></div></div>`;
 }
 function bindQuiz(root,qz,onRight){
@@ -318,7 +318,7 @@ function dirTip(q){
 }
 function dueList(){ const now=Date.now(); return PRACTICE.filter(p=>review[p.id]&&review[p.id].due<=now); }
 function vPractice(){
-  const q=PRACTICE[prac.i]; const L='ABCD';
+  const q=PRACTICE[prac.i]; const L='ABCDE';
   const lvl = (prac.help||prac.solved)?1:lvlOf(q.tag);
   let h=`<h1>情境練習</h1><p class="lede">照段考題型改寫。先點題目裡<b>紅框的字</b>，選項才會出現；文章裡的顏色是 app 幫你標好的線索。</p>`;
   // 提醒：個人最常犯的錯因
@@ -527,7 +527,7 @@ function vWrong(){
   const rows=all.filter(r=>(!f.ch||r.c.no===f.ch)&&(f.st==='all'||r.st===f.st)).sort((a,b)=>(+b.w.n||0)-(+a.w.n||0)||(+b.w.last||0)-(+a.w.last||0));
   const chips=[[0,'全部課']].concat(CH.map(c=>[c.no,LB(c.no)])).map(([n,t])=>{const k=n?all.filter(r=>r.c.no===n).length:all.length; return `<button class="chip ${f.ch===n?'on':''}" data-fch="${n}" ${k?'':'disabled'}>${t} <span>${k}</span></button>`;}).join('');
   const sts=[['all','全部'],['rev','🔁 複習中'],['ok','✅ 已熟練']].map(([k,t])=>`<button class="chip ${f.st===k?'on':''}" data-fst="${k}">${t}</button>`).join('');
-  const L='ABCD';
+  const L='ABCDE';
   $('#view').innerHTML=`<h1>📕 錯題本</h1><ul class="lede"><li>情境練習<b>第一次選錯</b>的題目都收在這裡，<b>永久保留</b>（清除弱點紀錄也不會刪）</li><li>${syncLine()}</li></ul>
   ${all.length?`<div class="block"><div class="chips">${chips}</div><div class="chips">${sts}</div>
   ${rows.length?`<table class="bank wb"><thead><tr><th>課</th><th>題目</th><th>錯幾次</th><th>錯因</th><th>上次選錯</th><th>最近錯在</th><th>狀態</th><th></th></tr></thead><tbody>
@@ -619,7 +619,7 @@ function vExam(){
     $('#estart').onclick=()=>{ exam={list,ans:{},dir:{},pos:0,start:Date.now(),limit:examCfg.timed?EXAM_MIN*60000:0,chs:examCfg.chs.slice(),done:false}; vExam(); $('#main').scrollTop=0; };
     return;
   }
-  const L='ABCD', k=exam.pos, {c,q}=eq(exam.list[k]); const nAns=Object.keys(exam.ans).length;
+  const L='ABCDE', k=exam.pos, {c,q}=eq(exam.list[k]); const nAns=Object.keys(exam.ans).length;
   let gl=''; if(q.grp){ const ks=exam.list.map((x,j)=>[x,j]).filter(([x])=>{const e=eq(x); return e.c===c&&e.q.grp&&e.q.grp.t===q.grp.t;}).map(([,j])=>j+1); gl=`<span class="grp">第 ${ks[0]}–${ks[ks.length-1]} 題為題組</span>`; }
   const stem = q.stem.includes(q.dir)? q.stem.replace(q.dir,`<button class="dirbtn ${exam.dir[k]?'ok':''}" id="dirbtn">${q.dir}</button>`) : `${q.stem} <button class="dirbtn ${exam.dir[k]?'ok':''}" id="dirbtn">${q.dir}</button>`;
   const body=q.passage.map(s=>segHTML(s,3)).join('');
@@ -655,7 +655,7 @@ function finishExam(timeout){
   renderMap(); vExam(); $('#main').scrollTop=0;
 }
 function vExamResult(){
-  const r=exam.result, L='ABCD';
+  const r=exam.result, L='ABCDE';
   const EN=Object.assign({},ETYPE,{skip:['沒作答','○','時間分配：先做會的，最後一定要每題都填。']});
   const er=Object.entries(r.byE).sort((a,b)=>b[1]-a[1]); const emax=Math.max(1,...er.map(x=>x[1]));
   $('#view').innerHTML=`<h1>📝 模擬段考成績</h1>
