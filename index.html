@@ -308,7 +308,9 @@ table.bank td,table.bank th{vertical-align:middle} table.bank:not(.wb) td:nth-ch
 table.bank .mono,.mono{font-variant-numeric:tabular-nums;font-weight:700}
 table.bank td.bad,.bad{color:var(--bad)} table.bank td.ok,.ok{color:var(--ok)} table.bank td.due{color:#fff;background:var(--accent)}
 table.bank tr.tot td{background:var(--surface-2);font-weight:700}
-table.bank td.acts{white-space:normal;min-width:84px} table.bank td.acts button{margin:2px;white-space:nowrap;padding-left:8px;padding-right:8px}
+table.bank td.acts{white-space:normal;min-width:78px} table.bank td.acts button{margin:2px;white-space:nowrap;padding-left:8px;padding-right:8px}
+.block:has(>table.bank){overflow-x:auto}
+@media(max-width:1500px){table.bank td,table.bank th{padding-left:6px;padding-right:6px} table.bank:not(.wb) td:nth-child(2){white-space:normal}}
 .minibar{display:inline-block;width:70px;height:10px;background:var(--surface-2);border-radius:5px;overflow:hidden;vertical-align:middle;margin-right:6px}
 .minibar i{display:block;height:100%;background:var(--ok)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
