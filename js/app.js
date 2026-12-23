@@ -99,7 +99,7 @@ function renderMap(){
   [['tool',C.toolName],['practice','情境練習'],['cards','比較卡'],['weak','我的弱點']].forEach(([v,t])=>{
     h+=`<a href="#${v}" class="mode ${route.view===v?'on':''}"><span>${t}</span>${v==='weak'&&tot?`<span class="cnt">${tot}</span>`:''}</a>`;
   });
-  h+=`<h4>考前總複習</h4><a href="#bank" class="mode ${route.view==='bank'?'on':''}"><span>📚 題庫總覽</span></a><a href="#wrong" class="mode ${route.view==='wrong'?'on':''}"><span>📕 錯題本</span>${wn?`<span class="cnt">${wn}</span>`:''}</a><a href="#mix" class="mode ${route.view==='mix'||route.view==='mixdone'?'on':''}"><span>🔀 跨課混合複習</span>${dn?`<span class="cnt">今天 ${dn}</span>`:''}</a><a href="#exam" class="mode ${route.view==='exam'?'on':''}"><span>📝 模擬段考</span>${exam&&!exam.done?'<span class="cnt">考試中</span>':''}</a><div class="syncpill s-${SYNC.mode}" title="${esc(SYNC.msg)}">${SYNCICON[SYNC.mode]} ${SYNCNAME[SYNC.mode]}</div>`;
+  h+=`<h4>考前總複習</h4><a href="#bank" class="mode ${route.view==='bank'?'on':''}"><span>📚 題庫總覽</span></a><a href="#wrong" class="mode ${route.view==='wrong'?'on':''}"><span>📕 錯題本</span>${wn?`<span class="cnt">${wn}</span>`:''}</a><a href="#mix" class="mode ${route.view==='mix'||route.view==='mixdone'?'on':''}"><span>🔀 跨課混合複習</span>${dn?`<span class="cnt">今天 ${dn}</span>`:''}</a><a href="#exam" class="mode ${route.view==='exam'?'on':''}"><span>📝 模擬段考</span>${exam&&!exam.done?'<span class="cnt">考試中</span>':''}</a><div class="syncpill s-${SYNC.mode}" title="${esc(SYNC.msg)}">${SYNCICON[SYNC.mode]} ${SYNCNAME[SYNC.mode]}</div>${window.googleAcct?googleAcct():''}`;
   $('#map').innerHTML=h;
 }
 function renderCrumb(){
@@ -416,9 +416,9 @@ const SAVEKEYS=['mistakes','done','streak','errs','review','wrong'];
 const SYNC={mode:'local',msg:'',at:0,ref:null,writing:false,again:false,timer:null};
 const SYNCICON={local:'💾',wait:'⏳',cloud:'☁️',readonly:'🔒',err:'⚠️'};
 const SYNCNAME={local:'只存在這台電腦',wait:'連線雲端中…',cloud:'已存到雲端',readonly:'雲端不能寫入',err:'雲端暫時連不上'};
-function syncLine(){ return {cloud:'☁️ 紀錄已存在你的 claude.ai 帳號，換電腦登入同一個帳號也看得到。',readonly:'🔒 登入了但沒有寫入權限，紀錄只存在這台電腦，請家長在分享選單把你設為「參與者」。',wait:'⏳ 正在連線雲端…',err:'⚠️ 雲端暫時連不上，先存在這台電腦，等一下會再試。',local:'💾 紀錄只存在這台電腦的瀏覽器（沒有登入 claude.ai）。記得定期到題庫總覽「下載備份」。'}[SYNC.mode]; }
+function syncLine(){ if(window.googleLine) return googleLine(SYNC.mode,SYNC.msg); return {cloud:'☁️ 紀錄已存在你的 claude.ai 帳號，換電腦登入同一個帳號也看得到。',readonly:'🔒 登入了但沒有寫入權限，紀錄只存在這台電腦，請家長在分享選單把你設為「參與者」。',wait:'⏳ 正在連線雲端…',err:'⚠️ 雲端暫時連不上，先存在這台電腦，等一下會再試。',local:'💾 紀錄只存在這台電腦的瀏覽器（沒有登入 claude.ai）。記得定期到題庫總覽「下載備份」。'}[SYNC.mode]; }
 function setSync(m,msg){ SYNC.mode=m; SYNC.msg=msg||''; if(m==='cloud') SYNC.at=Date.now(); const el=document.querySelector('.syncpill'); if(el){el.className='syncpill s-'+m; el.textContent=SYNCICON[m]+' '+SYNCNAME[m]; el.title=SYNC.msg;} const st=document.getElementById('syncbox'); if(st) st.innerHTML=syncBox(); }
-function curState(){ return {v:1,updated:store.get('updated',0),mistakes,done,streak,errs,review,wrong}; }
+function curState(){ return {v:1,updated:store.get('updated',0),mistakes,done,streak,errs,review,wrong,exams:store.get('exams',[])}; }
 const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 function mergeState(a,b){ // a、b 兩份紀錄合併：較新的為主，次數取大、做過取聯集、錯題本不遺失
   const [N,O]=(+b.updated||0)>(+a.updated||0)?[b,a]:[a,b]; const o={};
@@ -429,11 +429,12 @@ function mergeState(a,b){ // a、b 兩份紀錄合併：較新的為主，次數
   Object.entries(O_('wrong')).forEach(([id,w])=>{ const x=o.wrong[id]; if(!x||(+w.n||0)>(+x.n||0)) o.wrong[id]=w; });
   Object.entries(O_('review')).forEach(([id,r])=>{ if(!o.review[id]&&!(isObj(N.wrong)&&N.wrong[id])) o.review[id]=r; });
   Object.entries(O_('streak')).forEach(([t,n])=>{ if(!(t in o.streak)) o.streak[t]=n; });
+  const ex={}; [b.exams,a.exams].forEach(l=>Array.isArray(l)&&l.forEach(x=>{ if(isObj(x)&&x.at) ex[x.at]=x; })); o.exams=Object.values(ex).sort((x,y)=>x.at-y.at); // 考試紀錄：兩邊都留
   o.updated=Math.max(+a.updated||0,+b.updated||0); o.v=1; return o;
 }
-function applyState(o){ mistakes=o.mistakes; done=o.done; streak=o.streak; errs=o.errs; review=o.review; wrong=o.wrong;
+function applyState(o){ mistakes=o.mistakes; done=o.done; streak=o.streak; errs=o.errs; review=o.review; wrong=o.wrong; examHist=Array.isArray(o.exams)?o.exams:[]; store.raw('exams',examHist);
   SAVEKEYS.forEach(k=>store.raw(k,o[k])); store.raw('updated',o.updated||Date.now()); }
-const same=(a,b)=>SAVEKEYS.every(k=>JSON.stringify(a[k]||{})===JSON.stringify(b[k]||{}));
+const same=(a,b)=>JSON.stringify(a.exams||[])===JSON.stringify(b.exams||[])&&SAVEKEYS.every(k=>JSON.stringify(a[k]||{})===JSON.stringify(b[k]||{}));
 function rerender(){ if(route.view==='practice'){renderMap();} else go(); }
 window.cloudSave=function(){ if(!SYNC.ref) return; clearTimeout(SYNC.timer); SYNC.timer=setTimeout(cloudFlush,1500); };
 async function cloudFlush(){
@@ -450,6 +451,7 @@ async function cloudFlush(){
 }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&SYNC.ref&&SYNC.timer){ cloudFlush(); } });
 async function cloudInit(){
+  if(window.FIREBASE_CONFIG&&window.googleInit) return googleInit(); // 網站版：Google 登入（js/google.js）
   let tries=0; while(!(window.claude&&window.claude.use)&&tries<6){ await new Promise(r=>setTimeout(r,500)); tries++; }
   if(!(window.claude&&window.claude.use)){ setSync('local'); return; }
   setSync('wait');
@@ -467,10 +469,9 @@ async function cloudInit(){
   if(cloud && !same(merged,local)){ applyState(merged); rerender(); }
   if(canW===false){ setSync('readonly','分享權限是「檢視者」'); return; }
   SYNC.ref=ref;
-  const hasLocal=SAVEKEYS.some(k=>Object.keys(local[k]||{}).length);
+  const hasLocal=local.exams.length||SAVEKEYS.some(k=>Object.keys(local[k]||{}).length);
   if((!cloud&&hasLocal)||(cloud&&!same(merged,cloud))) await cloudFlush(); else setSync('cloud');
 }
-cloudInit();
 
 /* ---------- 備份檔 ---------- */
 async function downloadBackup(){
@@ -689,3 +690,4 @@ function go(){
   renderMap(); renderCrumb(); sideDefault(); applySearchJump();
 }
 window.addEventListener('hashchange',go); initSearch(); go();
+cloudInit(); // 要在 examHist 等變數都宣告之後
