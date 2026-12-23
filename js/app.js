@@ -1,6 +1,6 @@
 CH.sort((a,b)=>a.no-b.no);
-/* 學期：一上的課 no 是 1–6；一下 11–16（sem:'1b'）；二上 21–26（sem:'2a'）；二下 31–36（sem:'2b'）；三下 51–52（sem:'3b'）。一上以外的課另外寫 sem 和 ch（畫面上顯示的章次，從 1 開始） */
-const SEMS={'1a':{name:'一上',book:'國中社會 1上 第三篇',title:'公民身分及社群',n:6},'1b':{name:'一下',book:'國中社會 1下 第三篇',title:'公民與社會生活',n:6},'2a':{name:'二上',book:'國中社會 2上 第四篇',title:'民主政治的運作',n:6},'2b':{name:'二下',book:'國中社會 2下 第三篇',title:'法律與生活',n:6},'3b':{name:'三下',book:'國中社會 3下 第三篇',title:'全球關連',n:2}};
+/* 學期：一上的課 no 是 1–6；一下 11–16（sem:'1b'）；二上 21–26（sem:'2a'）；二下 31–36（sem:'2b'）；三上 41–46（sem:'3a'）；三下 51–52（sem:'3b'）。一上以外的課另外寫 sem 和 ch（畫面上顯示的章次，從 1 開始） */
+const SEMS={'1a':{name:'一上',book:'國中社會 1上 第三篇',title:'公民身分及社群',n:6},'1b':{name:'一下',book:'國中社會 1下 第三篇',title:'公民與社會生活',n:6},'2a':{name:'二上',book:'國中社會 2上 第四篇',title:'民主政治的運作',n:6},'2b':{name:'二下',book:'國中社會 2下 第三篇',title:'法律與生活',n:6},'3a':{name:'三上',book:'國中社會 3上 第三篇',title:'經濟生活的運作及參與',n:6},'3b':{name:'三下',book:'國中社會 3下 第三篇',title:'全球關連',n:2}};
 const semOf=c=>c.sem||'1a', chOf=c=>c.ch||c.no;
 const semList=()=>Object.keys(SEMS).filter(k=>CH.some(c=>semOf(c)===k));
 const semCh=k=>CH.filter(c=>semOf(c)===k);
@@ -167,9 +167,9 @@ function vHome(){
    <a href="#weak"><b>我的弱點</b><span>錯過的概念統計，一鍵重練</span></a></div></div>`;
 }
 function vSorters(){
-  let h=`<h1>${C.toolName}</h1><ul class="lede">${C.toolIntro||''}</ul>`+COLORKEY;
+  let h=`<h1>${C.toolName}</h1><ul class="lede">${C.toolIntro||''}</ul>`+COLORKEY+calcHTML();
   C.sorters.forEach(so=>{h+=`<div class="block" data-so="${so.id}"><h2>${so.title}</h2>${so.rule?`<div class="card-rule">${so.rule}</div>`:''}<div class="srows">${so.items.map((it,i)=>`<div class="srow" data-i="${i}"><div class="stxt">${it.t}</div><div class="sbtns">${so.buckets.map((b,bi)=>`<button data-b="${bi}">${b}</button>`).join('')}</div><div class="swhy"></div></div>`).join('')}</div><p class="score"></p></div>`;});
-  $('#view').innerHTML=h;
+  $('#view').innerHTML=h; calcInit();
   C.sorters.forEach(so=>{const box=document.querySelector(`[data-so="${so.id}"]`); let right=0,missed=0;
     box.querySelectorAll('.srow').forEach(row=>{const it=so.items[+row.dataset.i]; let first=true;
       row.querySelectorAll('button').forEach(b=>b.onclick=()=>{const bi=+b.dataset.b; const why=row.querySelector('.swhy');
