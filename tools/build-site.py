@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """產生可放上 GitHub Pages 的網站版（多了 Google 登入）。用法：python3 tools/build-site.py <空資料夾>
 只複製網頁需要的檔案，docs/ 的考卷分析與大綱不會放進網站。"""
-import pathlib, shutil, sys
+import hashlib, pathlib, shutil, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 if len(sys.argv) != 2:
     sys.exit(__doc__)
@@ -17,11 +17,13 @@ html = html.replace(tag, '<script src="config.js"></script>\n<script src="js/goo
 # index.html 沒有寫文件開頭（claude.ai 會自動補），網站版要自己補上
 assert not html.lstrip().lower().startswith('<!doctype') and html.count('</style>') == 1
 head, body = html.split('</style>')
+# 圖示換了網址就跟著變，瀏覽器才不會一直用暫存的舊圖示
+v = hashlib.md5((root/'icons/icon.svg').read_bytes()).hexdigest()[:8]
 html = ('<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-        '<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">\n'
-        '<link rel="icon" href="icons/icon.svg" sizes="any" type="image/svg+xml">\n'
-        '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n<style>body{margin:0}</style>\n'
+        f'<link rel="icon" href="icons/icon-32.png?v={v}\" sizes="32x32" type="image/png">\n'
+        f'<link rel="icon" href="icons/icon.svg?v={v}\" sizes="any" type="image/svg+xml">\n'
+        f'<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v={v}\">\n<style>body{margin:0}</style>\n'
         + head + '</style>\n</head>\n<body>' + body.rstrip() + '\n</body>\n</html>\n')
 (site/'index.html').write_text(html, encoding='utf-8')
 for d in ('data', 'js', 'icons'):
