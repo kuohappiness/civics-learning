@@ -21,9 +21,10 @@ head, body = html.split('</style>')
 v = hashlib.md5((root/'icons/icon.svg').read_bytes()).hexdigest()[:8]
 html = ('<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-        f'<link rel="icon" href="icons/icon-32.png?v={v}\" sizes="32x32" type="image/png">\n'
-        f'<link rel="icon" href="icons/icon.svg?v={v}\" sizes="any" type="image/svg+xml">\n'
-        f'<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v={v}\">\n<style>body{margin:0}</style>\n'
+        f'<link rel="icon" href="icons/icon-32.png?v={v}" sizes="32x32" type="image/png">\n'
+        f'<link rel="icon" href="icons/icon.svg?v={v}" sizes="any" type="image/svg+xml">\n'
+        f'<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v={v}">\n'
+        '<style>body{margin:0}</style>\n'
         + head + '</style>\n</head>\n<body>' + body.rstrip() + '\n</body>\n</html>\n')
 (site/'index.html').write_text(html, encoding='utf-8')
 for d in ('data', 'js', 'icons'):
