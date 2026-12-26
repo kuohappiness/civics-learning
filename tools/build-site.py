@@ -18,10 +18,13 @@ html = html.replace(tag, '<script src="config.js"></script>\n<script src="js/goo
 assert not html.lstrip().lower().startswith('<!doctype') and html.count('</style>') == 1
 head, body = html.split('</style>')
 html = ('<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n'
-        '<meta name="viewport" content="width=device-width,initial-scale=1">\n<style>body{margin:0}</style>\n'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+        '<link rel="icon" href="icons/icon-32.png" sizes="32x32" type="image/png">\n'
+        '<link rel="icon" href="icons/icon.svg" sizes="any" type="image/svg+xml">\n'
+        '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n<style>body{margin:0}</style>\n'
         + head + '</style>\n</head>\n<body>' + body.rstrip() + '\n</body>\n</html>\n')
 (site/'index.html').write_text(html, encoding='utf-8')
-for d in ('data', 'js'):
+for d in ('data', 'js', 'icons'):
     shutil.copytree(root/d, site/d)
 shutil.copy(root/'firebase-config.js', site/'config.js')
 (site/'.nojekyll').write_text('')
