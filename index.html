@@ -373,10 +373,15 @@ a.cq:hover{outline:2px solid var(--ink)}
 .fb.capno{background:var(--bad-soft)}.fb.capno::before{content:"再看一次";display:block;font-size:12px;font-weight:700;color:var(--bad)}
 .fb .cluefb{background:var(--surface)}
 .capsteps{padding-left:1.4em;color:var(--ink)}
-.capsheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:8px 20px}
-.caps{display:flex;gap:6px;align-items:center}.caps b{width:2em;text-align:right;margin-right:4px}
-.caps button{width:40px;height:38px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);font-weight:700}
-.caps button:hover{border-color:var(--accent)}.caps button.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.cappic{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;margin:0 0 12px;overflow-x:auto}
+.cappic img{display:block;width:100%;min-width:560px;height:auto}
+.abcd{display:flex;gap:10px;margin:8px 0 14px}
+.abcd button{flex:1;max-width:150px;height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);font-size:19px;font-weight:700}
+.abcd button:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}.abcd button:disabled{cursor:default}
+.abcd button.on{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.abcd button.right{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}.abcd button.wrong{border-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.num2{display:inline-block;min-width:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--accent);color:var(--surface);font-size:14px;margin-right:8px}
+.capitem{border-top:1px solid var(--line);padding:16px 0 4px}.capsee{margin:10px 0 8px}
 table.bank tr.miss td{background:var(--bad-soft)}
 /* 關鍵字搜尋 */
 .sform{position:relative;flex:none;width:min(280px,45%)}
@@ -477,5 +482,6 @@ window.T = w => `<span class="term ${TCAT[w]?'c-'+TCAT[w]:'c-f'}" tabindex="0" d
 <script src="js/search.js"></script>
 <!-- 會考題 -->
 <script src="data/cap.js"></script>
+<script src="data/capimg.js"></script>
 <script src="js/cap.js"></script>
 <script src="js/app.js"></script>

@@ -27,7 +27,7 @@ html = ('<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\
         '<style>body{margin:0}</style>\n'
         + head + '</style>\n</head>\n<body>' + body.rstrip() + '\n</body>\n</html>\n')
 (site/'index.html').write_text(html, encoding='utf-8')
-for d in ('data', 'js', 'icons'):
+for d in ('data', 'js', 'icons', 'img'):
     shutil.copytree(root/d, site/d)
 shutil.copy(root/'firebase-config.js', site/'config.js')
 (site/'.nojekyll').write_text('')
