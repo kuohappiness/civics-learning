@@ -25,6 +25,8 @@
 | `tools/build-site.py` | 產生網站版：`python3 tools/build-site.py <空資料夾>`（不含 `docs/`） |
 | `docs/` | 課文大綱、考卷分析、架構規劃 |
 
+iPhone、iPad 登入會在同一頁前往 Google 再回來（其他裝置用彈出視窗），所以 `https://kuohappiness.github.io/civics-learning/` 要登記在 Google Cloud「OAuth 2.0 用戶端」的「已授權的重新導向 URI」。
+
 ## 新增一課
 1. 複製 `data/l01.js` 改內容（`no`、`map`、`read`、`practice`、`cards`、`sorters`、`home`、`tags`）
 2. 在 `index.html` 加一行 `<script src="data/l0N.js"></script>`
