@@ -24,6 +24,7 @@
 | `firestore-civics.rules` | 要加進 Firestore 的一段規則。專案是共用的，只能加這一段，不要整份覆蓋 |
 | `tools/build-site.py` | 產生網站版：`python3 tools/build-site.py <空資料夾>`（不含 `docs/`） |
 | `docs/` | 課文大綱、考卷分析、架構規劃 |
+| `docs/公民_會考題_111-115.md` | 會考公民題資料庫：題號、考點、通過率，並對到每一課（不會放進網站） |
 
 iPhone、iPad 登入會在同一頁前往 Google 再回來（其他裝置用彈出視窗），所以 `https://kuohappiness.github.io/civics-learning/` 要登記在 Google Cloud「OAuth 2.0 用戶端」的「已授權的重新導向 URI」。
 
