@@ -99,12 +99,14 @@ function renderMap(){
   [['tool',C.toolName],['practice','情境練習'],['cards','比較卡'],['weak','我的弱點']].forEach(([v,t])=>{
     h+=`<a href="#${v}" class="mode ${route.view===v?'on':''}"><span>${t}</span>${v==='weak'&&tot?`<span class="cnt">${tot}</span>`:''}</a>`;
   });
-  h+=`<h4>考前總複習</h4><a href="#bank" class="mode ${route.view==='bank'?'on':''}"><span>📚 題庫總覽</span></a><a href="#wrong" class="mode ${route.view==='wrong'?'on':''}"><span>📕 錯題本</span>${wn?`<span class="cnt">${wn}</span>`:''}</a><a href="#mix" class="mode ${route.view==='mix'||route.view==='mixdone'?'on':''}"><span>🔀 跨課混合複習</span>${dn?`<span class="cnt">今天 ${dn}</span>`:''}</a><a href="#exam" class="mode ${route.view==='exam'?'on':''}"><span>📝 模擬段考</span>${exam&&!exam.done?'<span class="cnt">考試中</span>':''}</a><div class="syncpill s-${SYNC.mode}" title="${esc(SYNC.msg)}">${SYNCICON[SYNC.mode]} ${SYNCNAME[SYNC.mode]}</div>${window.googleAcct?googleAcct():''}`;
+  const cn=CAP.filter(q=>capSt(q)==='bad').length;
+  h+=`<h4>考前總複習</h4><a href="#cap" class="mode ${route.view==='cap'?'on':''}"><span>🎯 會考題</span>${cn?`<span class="cnt">${cn}</span>`:''}</a><a href="#bank" class="mode ${route.view==='bank'?'on':''}"><span>📚 題庫總覽</span></a><a href="#wrong" class="mode ${route.view==='wrong'?'on':''}"><span>📕 錯題本</span>${wn?`<span class="cnt">${wn}</span>`:''}</a><a href="#mix" class="mode ${route.view==='mix'||route.view==='mixdone'?'on':''}"><span>🔀 跨課混合複習</span>${dn?`<span class="cnt">今天 ${dn}</span>`:''}</a><a href="#exam" class="mode ${route.view==='exam'?'on':''}"><span>📝 模擬段考</span>${exam&&!exam.done?'<span class="cnt">考試中</span>':''}</a><div class="syncpill s-${SYNC.mode}" title="${esc(SYNC.msg)}">${SYNCICON[SYNC.mode]} ${SYNCNAME[SYNC.mode]}</div>${window.googleAcct?googleAcct():''}`;
   $('#map').innerHTML=h;
 }
 function renderCrumb(){
   if(mix&&route.view==='practice'){ $('#crumb').innerHTML=`<span>你現在在</span><span>考前總複習</span><span class="sep">›</span><b>跨課混合複習</b>`; return; }
   if(['bank','wrong','mix','mixdone','exam'].includes(route.view)){ $('#crumb').innerHTML=`<span>你現在在</span><span>考前總複習</span><span class="sep">›</span><b>${{bank:'題庫總覽',wrong:'錯題本',mix:'跨課混合複習',mixdone:'混合複習結果',exam:'模擬段考'}[route.view]}</b>`; return; }
+  if(route.view==='cap'){ $('#crumb').innerHTML=`<span>你現在在</span><span>考前總複習</span><span class="sep">›</span>${route.arg==='cap'?'<b>會考題</b>':`<span>會考題</span><span class="sep">›</span><b>${CAPTITLE(route.arg)}</b>`}`; return; }
   if(route.view==='search'){ $('#crumb').innerHTML='<span>你現在在</span><b>搜尋</b>'; return; }
   const parts=route.view==='home'?['全部章節']:[SEMS[semOf(C)].name,`第 ${chOf(C)} 章 ${C.title}`];
   if(route.view==='read'){ const s=MAP.find(x=>x.id===route.arg); parts.push(s.title); if(curSub) parts.push(s.subs.find(x=>x[0]===curSub)[1]); }
@@ -126,7 +128,7 @@ function sideChecks(){
   return `<div class="checks"><div class="lbl">這一節的學習 check</div><ul>${s.checks.map(c=>`<li>${c}</li>`).join('')}</ul></div>`;
 }
 function sideDefault(){
-  const hints = {search:'點一筆「名詞」，解釋會出現在這裡。點課文、比較卡或題目，會直接跳到那個位置；按瀏覽器的「上一頁」可以回到搜尋結果。',home:'這一章要回答三個問題，左邊地圖會一直告訴你現在在哪裡。',read:'點課文中有底線的<span class="term" style="cursor:default">專有名詞</span>，這裡會出現定義和「容易跟誰搞混」。',
+  const hints = {cap:'每一題都標了對應的課。看到不熟的考點，點課名就能回到課文。全國通過率越低，代表越多人答錯。',search:'點一筆「名詞」，解釋會出現在這裡。點課文、比較卡或題目，會直接跳到那個位置；按瀏覽器的「上一頁」可以回到搜尋結果。',home:'這一章要回答三個問題，左邊地圖會一直告訴你現在在哪裡。',read:'點課文中有底線的<span class="term" style="cursor:default">專有名詞</span>，這裡會出現定義和「容易跟誰搞混」。',
     tool:C&&C.tool==='tree'?'點家族樹裡任何人當「我」，再點另一個人，就會畫出路徑並判斷關係。':'每一列選一個分類。答錯會出現判斷提示，答對會說明原因。',chome:'這一章要回答的問題列在中間，點一題就跳到對應的課文。',practice:'先點題目的紅框字，選項才會出現。文章裡的顏色是幫你標好的線索；同一個概念答對越多次，提示會越少。答錯會出現提示和二選一線索題。',
     cards:'每張卡片最後有快問快答，答錯會記到「我的弱點」。',weak:'錯越多次的概念排在越上面，點「重練」回到對應的課文或比較卡。',
     bank:'每一課的題目數、做過幾題、錯過幾題都在表格裡。顏色越綠代表做得越多。',wrong:'答錯過的題目都會留在這裡，就算之後答對了也不會刪掉，兩年後總複習可以再拿出來練。',mix:'選幾課、選題目來源，app 會把題目打散混在一起出，像會考一樣不知道下一題考哪一課。',mixdone:'錯的題目已經記到錯題本，隔天會出現在「今天要複習」。',exam:'模擬段考沒有顏色提示和線索題，和真正的段考一樣。可以用上方的題號格子跳題，交卷後才看答案和錯因分析。'};
@@ -284,6 +286,7 @@ let streak = store.get('streak',{});   // tag -> 連續一次答對次數
 let errs   = store.get('errs',{});     // 錯因 -> 次數
 let review = store.get('review',{});   // 題目 id -> {due, ok, ch}
 let wrong  = store.get('wrong',{});    // 錯題本：題目 id -> {ch, n 錯幾次, first, last, e 最近錯因, pick 最近選錯的選項}
+let cap    = store.get('cap',{});      // 會考題作答紀錄（js/cap.js）
 let mix = null;                        // 混合複習：{list:[[ch,i]], pos, res:[], label}
 const ETYPE = {
   kw:  ['關鍵字誘答','🔑','你最常「被關鍵字帶走」。看到熟悉的字先停一下：誰對誰？在哪裡發生？'],
@@ -412,13 +415,13 @@ function vWeak(){
 }
 
 /* ======================= 雲端儲存（claude.ai 帳號）＋ 本機備份 ======================= */
-const SAVEKEYS=['mistakes','done','streak','errs','review','wrong'];
+const SAVEKEYS=['mistakes','done','streak','errs','review','wrong','cap'];
 const SYNC={mode:'local',msg:'',at:0,ref:null,writing:false,again:false,timer:null};
 const SYNCICON={local:'💾',wait:'⏳',cloud:'☁️',readonly:'🔒',err:'⚠️'};
 const SYNCNAME={local:'只存在這台電腦',wait:'連線雲端中…',cloud:'已存到雲端',readonly:'雲端不能寫入',err:'雲端暫時連不上'};
 function syncLine(){ if(window.googleLine) return googleLine(SYNC.mode,SYNC.msg); return {cloud:'☁️ 紀錄已存在你的 claude.ai 帳號，換電腦登入同一個帳號也看得到。',readonly:'🔒 登入了但沒有寫入權限，紀錄只存在這台電腦，請家長在分享選單把你設為「參與者」。',wait:'⏳ 正在連線雲端…',err:'⚠️ 雲端暫時連不上，先存在這台電腦，等一下會再試。',local:'💾 紀錄只存在這台電腦的瀏覽器（沒有登入 claude.ai）。記得定期到題庫總覽「下載備份」。'}[SYNC.mode]; }
 function setSync(m,msg){ SYNC.mode=m; SYNC.msg=msg||''; if(m==='cloud') SYNC.at=Date.now(); const el=document.querySelector('.syncpill'); if(el){el.className='syncpill s-'+m; el.textContent=SYNCICON[m]+' '+SYNCNAME[m]; el.title=SYNC.msg;} const st=document.getElementById('syncbox'); if(st) st.innerHTML=syncBox(); }
-function curState(){ return {v:1,updated:store.get('updated',0),mistakes,done,streak,errs,review,wrong,exams:store.get('exams',[])}; }
+function curState(){ return {v:1,updated:store.get('updated',0),mistakes,done,streak,errs,review,wrong,cap,exams:store.get('exams',[])}; }
 const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o);
 function mergeState(a,b){ // a、b 兩份紀錄合併：較新的為主，次數取大、做過取聯集、錯題本不遺失
   const [N,O]=(+b.updated||0)>(+a.updated||0)?[b,a]:[a,b]; const o={};
@@ -429,10 +432,11 @@ function mergeState(a,b){ // a、b 兩份紀錄合併：較新的為主，次數
   Object.entries(O_('wrong')).forEach(([id,w])=>{ const x=o.wrong[id]; if(!x||(+w.n||0)>(+x.n||0)) o.wrong[id]=w; });
   Object.entries(O_('review')).forEach(([id,r])=>{ if(!o.review[id]&&!(isObj(N.wrong)&&N.wrong[id])) o.review[id]=r; });
   Object.entries(O_('streak')).forEach(([t,n])=>{ if(!(t in o.streak)) o.streak[t]=n; });
+  Object.entries(O_('cap')).forEach(([id,r])=>{ const x=o.cap[id]; if(!x||(+r.at||0)>(+x.at||0)) o.cap[id]=r; }); // 每題留較新的一次
   const ex={}; [b.exams,a.exams].forEach(l=>Array.isArray(l)&&l.forEach(x=>{ if(isObj(x)&&x.at) ex[x.at]=x; })); o.exams=Object.values(ex).sort((x,y)=>x.at-y.at); // 考試紀錄：兩邊都留
   o.updated=Math.max(+a.updated||0,+b.updated||0); o.v=1; return o;
 }
-function applyState(o){ mistakes=o.mistakes; done=o.done; streak=o.streak; errs=o.errs; review=o.review; wrong=o.wrong; examHist=Array.isArray(o.exams)?o.exams:[]; store.raw('exams',examHist);
+function applyState(o){ mistakes=o.mistakes; done=o.done; streak=o.streak; errs=o.errs; review=o.review; wrong=o.wrong; cap=o.cap||{}; examHist=Array.isArray(o.exams)?o.exams:[]; store.raw('exams',examHist);
   SAVEKEYS.forEach(k=>store.raw(k,o[k])); store.raw('updated',o.updated||Date.now()); }
 const same=(a,b)=>JSON.stringify(a.exams||[])===JSON.stringify(b.exams||[])&&SAVEKEYS.every(k=>JSON.stringify(a[k]||{})===JSON.stringify(b[k]||{}));
 function rerender(){ if(route.view==='practice'){renderMap();} else go(); }
@@ -680,6 +684,7 @@ function go(){
   if((m=h.match(/^read-(s(\d+)\d)(?:-(\d))?$/))){ setCh(+m[2]); route={view:'read',arg:m[1]}; vRead(m[1]); if(m[3]){curSub=m[1]+'-'+m[3]; const el=document.getElementById(curSub); if(el) el.scrollIntoView();} else $('#main').scrollTop=0; }
   else if((m=h.match(/^c(\d+)$/))){ setCh(+m[1]); route={view:'chome'}; vHome(); $('#main').scrollTop=0; }
   else if(['bank','wrong','mix','mixdone','exam'].includes(h)){ if(!C) setCh(CH[0].no); route={view:h,arg:null}; $('#main').scrollTop=0; ({bank:vBank,wrong:vWrong,mix:vMix,mixdone:vMixDone,exam:vExam})[h](); }
+  else if(CAPVIEW[h]){ if(!C) setCh(CH[0].no); route={view:'cap',arg:h}; $('#main').scrollTop=0; CAPVIEW[h](); }
   else if(h==='search'){ if(!C) setCh(CH[0].no); route={view:'search',arg:null}; vSearch(); $('#main').scrollTop=srch.scroll; }
   else if(['tool','tree','practice','cards','weak'].includes(h)){
     if(h==='tree') setCh(3); if(!C) setCh(CH[0].no);
