@@ -1,6 +1,8 @@
 /* 會考題（#cap…）：資料在 data/cap.js，原題圖片在 img/cap/（尺寸與題組選文在 data/capimg.js）。
    作答紀錄存在 cap（app.js）：題號 → {ok,bad,s 連對次數,last,at}；'P113' → {ans,sems,done,at} */
 const CAPL='ABCD';
+/* 電腦是中間欄在捲動，平板和手機是整頁在捲動 */
+const capSc=()=>getComputedStyle($('#main')).overflowY==='visible'?document.scrollingElement:$('#main');
 const CAPY=[...new Set(CAP.map(q=>q.y))];
 const capPic=(name,alt)=>`<div class="cappic"><img src="img/cap/${name}.webp" width="${CAPIMG[name][0]}" height="${CAPIMG[name][1]}" loading="lazy" alt="${alt}"></div>`;
 const capPass=name=>capPic(name,'題組選文');
@@ -52,7 +54,7 @@ function vCapHome(){
   let list=CH.map(c=>({c,qs:CAP.filter(q=>q.ch===c.no)}));
   const avg=x=>x.qs.length?x.qs.reduce((a,q)=>a+q.p,0)/x.qs.length:2;
   if(capSort==='n') list.sort((a,b)=>b.qs.length-a.qs.length||avg(a)-avg(b)); if(capSort==='p') list.sort((a,b)=>avg(a)-avg(b));
-  $('#view').innerHTML=`<h1>🎯 會考題</h1><ul class="lede"><li>111–115 年會考社會科的<b>公民 ${CAP.length} 題</b>，每題都對到課本的課</li><li>做過 <b>${did}</b> 題，待複習 <b>${bad}</b> 題</li></ul>
+  $('#view').innerHTML=`<p class="cback"><a href="#home">← 全部章節</a></p><h1>🎯 會考題</h1><ul class="lede"><li>111–115 年會考社會科的<b>公民 ${CAP.length} 題</b>，每題都對到課本的課</li><li>做過 <b>${did}</b> 題，待複習 <b>${bad}</b> 題</li></ul>
   <div class="capmodes">${CAPMODES.map(([k,h,t,d,s])=>`<a href="#${h}"><span class="ck ${k==='讀'?'r':''}">${k}</span><b>${t}</b><span>${d}</span><small>${s}</small></a>`).join('')}</div>
   <div class="block"><h2>五年出題地圖</h2><p class="small">一格一題，數字是<b>題號</b>，顏色是全國通過率：<span class="cq l1">70% 以上</span> <span class="cq l2">40–69%</span> <span class="cq l3">不到 40%</span>。點格子看這題的考點。</p>
   <div class="chips">排序：${[['ch','照課次'],['n','考最多的在前'],['p','最難的在前']].map(([k,t])=>capChip(capSort===k,`data-cs="${k}"`,t)).join('')}</div>
@@ -135,17 +137,17 @@ function vCapQuiz(kind){
   $('#view').innerHTML=`${capBack}<div class="mixbar"><b>${T}</b><span>第 ${R.pos+1} / ${R.list.length} 題</span><span class="mixdots">${R.list.map((z,k)=>`<i class="${R.res[k]===true?'y':R.res[k]===false?'n':k===R.pos?'c':''}"></i>`).join('')}</span><button class="ghost small" id="qend">結束這一輪</button></div>
    <div class="block">${capOrig(q)}${Q.steps.map(step).join('')}
    ${fin?`<div class="fb ${good?'done':'capno'}">${good?'':kind==='unit'?`這題考的是${BG(q.ch)}${capCh(q.ch).title}。`:`正確答案是 <b>${q.a}</b>。`}${capExplain(q)}</div>${kind==='unit'?`<p class="small muted">這題的答案是 ${q.a}。</p>`:''}<button class="next" id="qnext">${R.pos<R.list.length-1?'下一題':'看結果'}</button>`:''}</div>`;
-  const set=v=>{ const top=$('#main').scrollTop; x.pick[cur]=v; const last=Q.steps.every(s=>x.pick[s]!=null);
+  const set=v=>{ const top=capSc().scrollTop; x.pick[cur]=v; const last=Q.steps.every(s=>x.pick[s]!=null);
     if(last){ R.res[R.pos]=capGood(kind,x); if(kind!=='unit') capRec(q.id,R.res[R.pos]); }
-    vCapQuiz(kind); renderMap(); $('#main').scrollTop=top; const el=last?$('#qnext'):document.querySelector('[data-abcd]:not(:disabled)'); if(el){ el.focus({preventScroll:true}); el.scrollIntoView({block:'nearest'}); } };
+    vCapQuiz(kind); renderMap(); capSc().scrollTop=top; const el=last?$('#qnext'):document.querySelector('[data-abcd]:not(:disabled)'); if(el){ el.focus({preventScroll:true}); el.scrollIntoView({block:'nearest'}); } };
   document.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>set(+b.dataset.o));
   document.querySelectorAll('[data-abcd]').forEach(b=>b.onclick=()=>set(b.dataset.abcd));
-  const nx=$('#qnext'); if(nx) nx.onclick=()=>{R.pos++;vCapQuiz(kind);$('#main').scrollTop=0;};
+  const nx=$('#qnext'); if(nx) nx.onclick=()=>{R.pos++;vCapQuiz(kind);capSc().scrollTop=0;};
   $('#qend').onclick=()=>{capRun=null;vCapQuiz(kind);};
 }
 const capGood=(kind,x)=>kind==='unit'?!!x.opts[x.pick.unit].ok:x.pick.ans===x.q.a;
 const capABCD=(q,p,d)=>`<div class="abcd" role="group" aria-label="第 ${q.n} 題作答">${[...CAPL].map(a=>`<button data-abcd="${a}" data-pn="${q.n}" aria-pressed="${p===a}" class="${d?(a===q.a?'right':p===a?'wrong':''):p===a?'on':''}" ${d?'disabled':''}>${a}</button>`).join('')}</div>`;
-function capStart(kind,qs){ capRun={kind,pos:0,res:[],list:qs.map(q=>({q,opts:kind==='q'?[]:capOpts(q,kind),pick:{}}))}; vCapQuiz(kind); $('#main').scrollTop=0; }
+function capStart(kind,qs){ capRun={kind,pos:0,res:[],list:qs.map(q=>({q,opts:kind==='q'?[]:capOpts(q,kind),pick:{}}))}; vCapQuiz(kind); capSc().scrollTop=0; }
 
 /* ---------- 練：整年模擬 ---------- */
 let capY=113;
@@ -171,9 +173,9 @@ function vCapPaper(){
   document.querySelectorAll('[data-abcd]').forEach(b=>b.onclick=()=>{const n=b.dataset.pn,a=b.dataset.abcd; if(p.ans[n]===a) delete p.ans[n]; else p.ans[n]=a; capSave(y,p);
     b.parentNode.querySelectorAll('button').forEach(z=>{const on=p.ans[n]===z.dataset.abcd; z.classList.toggle('on',on); z.setAttribute('aria-pressed',on);}); // 只改這一題，不重畫整頁圖片
     left=qs.filter(q=>!p.ans[q.n]).length; const g=$('#pgo'); g.disabled=left===qs.length; g.textContent='批改'; delete g.dataset.sure; $('#pmsg').textContent=left?`還有 ${left} 題沒填`:'全部填好了';});
-  document.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const id=b.dataset.pv, top=$('#main').scrollTop; capSee.has(id)?capSee.delete(id):capSee.add(id); vCapPaper(); $('#main').scrollTop=top; document.querySelector(`[data-pv="${id}"]`).focus({preventScroll:true});});
+  document.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>{const id=b.dataset.pv, top=capSc().scrollTop; capSee.has(id)?capSee.delete(id):capSee.add(id); vCapPaper(); capSc().scrollTop=top; document.querySelector(`[data-pv="${id}"]`).focus({preventScroll:true});});
   const g=$('#pgo'); if(g) g.onclick=()=>{ if(left&&!g.dataset.sure){g.dataset.sure=1;g.textContent='確定批改';$('#pmsg').textContent=`還有 ${left} 題沒填，沒填算錯。再按一次「確定批改」。`;return;}
-    p.done=true; capSave(y,p); qs.forEach(q=>capRec(q.id,p.ans[q.n]===q.a)); vCapPaper(); renderMap(); $('#main').scrollTop=0; };
+    p.done=true; capSave(y,p); qs.forEach(q=>capRec(q.id,p.ans[q.n]===q.a)); vCapPaper(); renderMap(); capSc().scrollTop=0; };
   const ag=$('#pagain'); if(ag) ag.onclick=()=>{capSave(y,{ans:{},sems:p.sems,done:false});vCapPaper();};
 }
 
@@ -186,7 +188,7 @@ function vCapTrap(){
   <p><button class="ghost" id="tagain">全部重做</button></p>`;
   document.querySelectorAll('[data-tr]').forEach(el=>el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{capTrap[+el.dataset.tr].pick=+b.dataset.k;vCapTrap();}));
   document.querySelectorAll('[data-cl]').forEach(b=>b.onclick=()=>{capF={sem:'all',y:0,lv:0,st:'all',ch:+b.dataset.cl};capOne=null;});
-  $('#tagain').onclick=()=>{capTrap=null;vCapTrap();$('#main').scrollTop=0;};
+  $('#tagain').onclick=()=>{capTrap=null;vCapTrap();capSc().scrollTop=0;};
 }
 const CAPVIEW={cap:vCapHome,'cap-q':()=>vCapQuiz('q'),'cap-list':vCapList,'cap-key':()=>vCapQuiz('key'),'cap-unit':()=>vCapQuiz('unit'),'cap-paper':vCapPaper,'cap-trap':vCapTrap};
 const CAPTITLE=h=>(CAPMODES.find(m=>m[1]===h)||[])[2]||'';

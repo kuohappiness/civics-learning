@@ -680,11 +680,12 @@ function vExamResult(){
 /* ======================= ROUTER ======================= */
 function go(){
   const h=(location.hash||'#home').slice(1);
+  document.body.classList.remove('capwide'); // 會考題頁才用的寬版
   let m; curSub=null; if(window._io) window._io.disconnect();
   if((m=h.match(/^read-(s(\d+)\d)(?:-(\d))?$/))){ setCh(+m[2]); route={view:'read',arg:m[1]}; vRead(m[1]); if(m[3]){curSub=m[1]+'-'+m[3]; const el=document.getElementById(curSub); if(el) el.scrollIntoView();} else $('#main').scrollTop=0; }
   else if((m=h.match(/^c(\d+)$/))){ setCh(+m[1]); route={view:'chome'}; vHome(); $('#main').scrollTop=0; }
   else if(['bank','wrong','mix','mixdone','exam'].includes(h)){ if(!C) setCh(CH[0].no); route={view:h,arg:null}; $('#main').scrollTop=0; ({bank:vBank,wrong:vWrong,mix:vMix,mixdone:vMixDone,exam:vExam})[h](); }
-  else if(CAPVIEW[h]){ if(!C) setCh(CH[0].no); route={view:'cap',arg:h}; $('#main').scrollTop=0; CAPVIEW[h](); }
+  else if(CAPVIEW[h]){ if(!C) setCh(CH[0].no); route={view:'cap',arg:h}; document.body.classList.add('capwide'); CAPVIEW[h](); capSc().scrollTop=0; }
   else if(h==='search'){ if(!C) setCh(CH[0].no); route={view:'search',arg:null}; vSearch(); $('#main').scrollTop=srch.scroll; }
   else if(['tool','tree','practice','cards','weak'].includes(h)){
     if(h==='tree') setCh(3); if(!C) setCh(CH[0].no);
