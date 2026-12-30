@@ -24,6 +24,8 @@
 | `firestore-civics.rules` | 要加進 Firestore 的一段規則。專案是共用的，只能加這一段，不要整份覆蓋 |
 | `tools/build-site.py` | 產生網站版：`python3 tools/build-site.py <空資料夾>`（不含 `docs/`） |
 | `docs/` | 課文大綱、考卷分析、架構規劃 |
+| `js/cap.js`、`data/cap.js` | 會考題（`#cap`）：原題練習、先選觀念再作答、這題考哪一課、整年模擬、考點清單、陷阱範例題。`data/cap.js` 由 `tools/build-cap.py` 從下面的題庫產生，不要直接改 |
+| `img/cap/`、`data/capimg.js` | 會考原題圖片，由 `tools/build-cap-img.py` 從官方試題本切出；圖片在網頁內顯示，不連外部網站 |
 | `docs/公民_會考題_111-115.md` | 會考公民題資料庫：題號、考點、通過率，並對到每一課（不會放進網站） |
 
 iPhone、iPad 登入會在同一頁前往 Google 再回來（其他裝置用彈出視窗），所以 `https://kuohappiness.github.io/civics-learning/` 要登記在 Google Cloud「OAuth 2.0 用戶端」的「已授權的重新導向 URI」。
